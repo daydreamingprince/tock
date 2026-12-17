@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Tock is a browser-only UI micro-sound studio. Shape, test, and export small interface sounds."
+      content="Tock is a browser-only UI micro-sound studio. Press the bench key to hear the patch on screen, scroll to retune it, then take the patch with you."
     />
     <title>Tock</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -23,61 +23,211 @@
       type="font/woff2"
       crossorigin
     />
-    <style>
-      .placeholder {
-        display: grid;
-        align-content: center;
-        min-height: 100dvh;
-        padding: var(--gutter);
-      }
-
-      .placeholder__panel {
-        display: grid;
-        gap: var(--space-4);
-        max-width: 32rem;
-        padding: var(--space-6);
-        background: var(--color-surface);
-        border: 1px solid var(--color-line);
-        border-radius: var(--radius-5);
-        box-shadow: var(--edge-highlight), var(--shadow-2);
-      }
-
-      .placeholder__kicker {
-        color: var(--color-ink-soft);
-        font-size: var(--text-xs);
-        letter-spacing: var(--tracking-label);
-        text-transform: uppercase;
-      }
-
-      .placeholder__link {
-        justify-self: start;
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.5rem;
-        padding: 0 var(--space-4);
-        color: var(--color-ink);
-        background: var(--color-accent);
-        border: 1px solid var(--color-ink);
-        border-radius: var(--radius-2);
-        box-shadow: var(--edge-highlight), var(--shadow-1);
-        font-size: var(--text-xl);
-        font-weight: 600;
-        text-decoration: none;
-        transition: transform var(--duration-base) var(--ease-out);
-      }
-
-      .placeholder__link:active {
-        transform: scale(var(--press-scale));
-      }
-    </style>
   </head>
   <body>
-    <main class="placeholder">
-      <section class="placeholder__panel" aria-labelledby="page-title">
-        <p class="mono placeholder__kicker">Tock 0.1.0</p>
-        <h1 id="page-title">Tock</h1>
-        <p>A browser-only UI micro-sound studio. The bench surface and studio are on the way.</p>
-        <a class="placeholder__link" href="./studio/">Open studio</a>
+    <main class="landing">
+      <section
+        class="landing-act"
+        data-sc-act="pin"
+        data-sc-span="8"
+        data-testid="landing-act"
+        aria-label="Tock live sound bench"
+      >
+        <div class="landing-stage" data-sc-stage data-station="arrival">
+          <header class="landing-chrome">
+            <h1 class="landing-brand">
+              <a class="landing-brand-link" href="./">
+                <span class="landing-mark" aria-hidden="true"></span>
+                <span class="landing-brand-text">Tock</span>
+              </a>
+            </h1>
+            <div class="landing-patch">
+              <span class="landing-chrome-label mono">Patch</span>
+              <output class="landing-patch-name" data-testid="landing-patch-name">Soft Tap</output>
+            </div>
+            <a class="landing-open" data-testid="landing-open-studio" href="./studio/">Open studio</a>
+            <p class="landing-status mono" data-testid="landing-status" role="status" aria-live="polite">Ready</p>
+          </header>
+
+          <div class="landing-deck">
+            <section class="landing-scope-panel" aria-label="Waveform scope and trigger">
+              <div class="landing-scope-head">
+                <span class="landing-chrome-label mono">Scope</span>
+                <span class="landing-scope-note mono">Live envelope</span>
+              </div>
+              <div class="landing-scope-well">
+                <canvas
+                  data-testid="landing-scope"
+                  id="landing-scope"
+                  role="img"
+                  aria-label="Waveform preview for Soft Tap"
+                ></canvas>
+              </div>
+              <div class="landing-readouts" role="group" aria-label="Patch readouts">
+                <span class="landing-readout mono" data-testid="landing-duration">110 ms</span>
+                <span class="landing-readout mono" data-testid="landing-freq">420 Hz</span>
+                <span class="landing-readout mono" data-testid="landing-drop">-7 semitones</span>
+                <span class="landing-readout mono" data-testid="landing-cutoff">4200 Hz</span>
+                <span class="landing-readout mono" data-testid="landing-noise">Noise 0.55</span>
+                <span class="landing-readout mono" data-testid="landing-decay">Decay 70 ms</span>
+              </div>
+              <button
+                type="button"
+                class="landing-trigger"
+                data-testid="landing-trigger"
+                aria-keyshortcuts="Space"
+              >
+                <span class="landing-trigger-main">
+                  <span class="landing-trigger-label">Play</span>
+                  <kbd class="landing-trigger-key">Space</kbd>
+                </span>
+                <span class="landing-trigger-note">Hear this patch</span>
+              </button>
+            </section>
+
+            <section class="landing-stations" aria-labelledby="landing-station-title">
+              <div class="landing-station-head">
+                <span class="landing-chrome-label mono">Station</span>
+                <h2 class="landing-station-title" id="landing-station-title">
+                  <span data-testid="landing-station-label">Arrival</span>
+                </h2>
+              </div>
+
+              <div class="landing-station-stack">
+                <article
+                  class="landing-station"
+                  data-station="arrival"
+                  data-testid="landing-station-arrival"
+                  data-active="true"
+                  aria-label="Arrival"
+                >
+                  <p class="landing-station-kicker mono">Live bench</p>
+                  <p class="landing-station-copy">
+                    Press the key to hear Soft Tap. Everything on screen is the patch that plays.
+                  </p>
+                </article>
+
+                <article
+                  class="landing-station"
+                  data-station="tap"
+                  data-testid="landing-station-tap"
+                  data-active="false"
+                  aria-label="Tap"
+                >
+                  <p class="landing-station-copy">
+                    The short noise burst gives the tap its edge, and the pitch falls before the tap
+                    finishes. Noise sits at <span class="landing-inline-value mono" data-landing-tap-noise>0.55</span>
+                    with a <span class="landing-inline-value mono" data-landing-tap-decay>70 ms</span> decay.
+                  </p>
+                </article>
+
+                <article
+                  class="landing-station"
+                  data-station="switch"
+                  data-testid="landing-station-switch"
+                  data-active="false"
+                  aria-label="Switch"
+                >
+                  <p class="landing-station-copy">
+                    A small pitch blip, a short release, and the switch flips. The patch on the bench
+                    is the sound you hear.
+                  </p>
+                  <button
+                    type="button"
+                    class="landing-switch"
+                    role="switch"
+                    aria-checked="false"
+                    data-testid="landing-toggle"
+                  >
+                    <span class="landing-switch-track" aria-hidden="true">
+                      <span class="landing-switch-thumb"></span>
+                    </span>
+                    <span class="landing-switch-label">Switch</span>
+                    <span class="landing-switch-state mono" data-landing-toggle-state>Off</span>
+                  </button>
+                </article>
+
+                <article
+                  class="landing-station"
+                  data-station="chime"
+                  data-testid="landing-station-chime"
+                  data-active="false"
+                  aria-label="Chime"
+                >
+                  <p class="landing-station-copy">A warm rise for something going right.</p>
+                </article>
+
+                <article
+                  class="landing-station"
+                  data-station="thud"
+                  data-testid="landing-station-thud"
+                  data-active="false"
+                  aria-label="Thud"
+                >
+                  <p class="landing-station-line">This is the one they hear when something breaks.</p>
+                  <p class="landing-station-fact">
+                    The pitch falls 14 semitones to 150 Hz with a short 90 ms noise weight behind it.
+                  </p>
+                </article>
+
+                <article
+                  class="landing-station"
+                  data-station="export"
+                  data-testid="landing-station-export"
+                  data-active="false"
+                  aria-label="Export"
+                >
+                  <p class="landing-station-copy">Take this exact patch with you.</p>
+                  <div class="landing-export-controls">
+                    <button
+                      type="button"
+                      class="landing-action"
+                      data-testid="landing-download-wav"
+                    >
+                      Download .wav
+                    </button>
+                    <button
+                      type="button"
+                      class="landing-action"
+                      data-testid="landing-copy-snippet"
+                    >
+                      Copy TypeScript
+                    </button>
+                  </div>
+                  <p
+                    class="landing-export-status mono"
+                    data-testid="landing-export-status"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    44.1 kHz mono WAV, trimmed to the audible tail.
+                  </p>
+                  <pre
+                    class="landing-snippet mono"
+                    data-testid="landing-snippet"
+                    tabindex="0"
+                    aria-label="TypeScript snippet preview"
+                  ></pre>
+                  <a class="landing-cta" data-testid="landing-open-studio-final" href="./studio/">
+                    Open the studio
+                  </a>
+                </article>
+              </div>
+            </section>
+          </div>
+
+          <footer class="landing-foot">
+            <div class="landing-progress" data-testid="landing-progress" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <p class="landing-hint mono">Space plays the patch on screen. Scroll changes it.</p>
+          </footer>
+        </div>
       </section>
     </main>
     <script type="module" src="./src/landing/main.ts"></script>
