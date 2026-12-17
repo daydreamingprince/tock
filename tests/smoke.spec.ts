@@ -64,7 +64,7 @@ for (const entry of entries) {
   });
 }
 
-test('the two placeholder pages link to each other', async ({ page }) => {
+test('the landing and studio pages link to each other', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /open studio/i }).click();
   await expect(page).toHaveURL(/\/studio\/$/);
