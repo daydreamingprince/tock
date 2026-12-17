@@ -110,17 +110,18 @@ test('production build emits both entries, fonts, and relative URLs', () => {
   const cssFiles = readdirSync(assetsDir).filter((file) => file.endsWith('.css'));
   expect(cssFiles.length).toBeGreaterThan(0);
 
+  const allCss = cssFiles.map((cssFile) => readFileSync(join(assetsDir, cssFile), 'utf8')).join('\n');
   for (const cssFile of cssFiles) {
     const css = readFileSync(join(assetsDir, cssFile), 'utf8');
-    expect(css).toContain('@font-face');
-    expect(css).not.toMatch(/url\(\s*["']?https?:\/\//i);
-    expect(css).not.toMatch(/url\(\s*["']?\/(?!\/)/);
-    expect(css).toContain('fonts/');
-    expect(css).not.toMatch(/transition\s*:\s*all/i);
-    expect(css).toContain('prefers-reduced-motion');
-    expect(css).toContain('.sr-only');
-    expect(css).toContain('.mono');
+    expect(css, cssFile).not.toMatch(/url\(\s*["']?https?:\/\//i);
+    expect(css, cssFile).not.toMatch(/url\(\s*["']?\/(?!\/)/);
+    expect(css, cssFile).not.toMatch(/transition\s*:\s*all/i);
+    expect(css, cssFile).toContain('prefers-reduced-motion');
   }
+  expect(allCss).toContain('@font-face');
+  expect(allCss).toContain('fonts/');
+  expect(allCss).toContain('.sr-only');
+  expect(allCss).toContain('.mono');
 });
 
 test('design tokens match the spec and base utilities are live', async ({ page }) => {
