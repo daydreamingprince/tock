@@ -189,11 +189,27 @@ test('slider edit updates readout and hash without adding history entries', asyn
   await expect(page.getByTestId('control-freq')).toHaveValue('1000');
   await expect(page.locator('#save-state')).toHaveText('Unsaved changes');
   await expect(page.getByTestId('status')).toHaveText('Ready');
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 3000 })
+    .toMatch(/^#patch=/);
   const hashAfter = await page.evaluate(() => location.hash);
-  expect(hashAfter).toMatch(/^#patch=/);
   expect(hashAfter).not.toBe(hashBefore);
   const historyAfter = await page.evaluate(() => history.length);
   expect(historyAfter).toBe(historyBefore);
+
+  const flush = await page.evaluate(() => {
+    const input = document.querySelector('[data-testid="control-freq"]') as HTMLInputElement;
+    input.value = '1100';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const beforeChange = location.hash;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return { beforeChange, afterChange: location.hash };
+  });
+  expect(flush.beforeChange).toMatch(/^#patch=/);
+  expect(flush.afterChange).toMatch(/^#patch=/);
+  expect(flush.afterChange).not.toBe(flush.beforeChange);
+  const historyAfterChange = await page.evaluate(() => history.length);
+  expect(historyAfterChange).toBe(historyBefore);
 });
 
 test('Space plays on body, but not inside form controls or on key repeat', async ({ page }) => {
@@ -502,7 +518,7 @@ test('copy snippet copies the preview code and shows Copied briefly', async ({ p
   const button = page.getByTestId('copy-snippet');
   await expect(button).toHaveText('Copied');
   await expect(page.getByTestId('export-status')).toHaveText('TypeScript snippet copied.');
-  await expect(button).toHaveText('Copy TypeScript', { timeout: 3000 });
+  await expect(button).toHaveText('Copy code', { timeout: 3000 });
 });
 
 test('toast auto-dismisses after its timer', async ({ page }) => {

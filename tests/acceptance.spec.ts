@@ -542,8 +542,11 @@ test('share flow round-trips a patch without autoplay and updates hash without h
   const hashBefore = await page.evaluate(() => location.hash);
   await setRange(page, 'control-freq', '1000');
   await expect(page.locator('#freq-value')).toHaveText('1000 Hz');
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 3000 })
+    .not.toBe(hashBefore);
   const hashAfter = await page.evaluate(() => location.hash);
-  expect(hashAfter).not.toBe(hashBefore);
+  expect(hashAfter).toMatch(/^#patch=/);
   expect(await page.evaluate(() => history.length)).toBe(historyBefore);
 });
 

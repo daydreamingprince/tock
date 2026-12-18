@@ -63,6 +63,19 @@
       </div>
     </header>
 
+    <div class="studio-transport" data-testid="sticky-transport" hidden>
+      <span class="studio-transport__name" data-testid="sticky-patch-name">Soft Tap</span>
+      <button
+        type="button"
+        class="btn btn--primary"
+        data-testid="sticky-play"
+        aria-keyshortcuts="Space"
+        aria-label="Play"
+      >
+        Play
+      </button>
+    </div>
+
     <main class="bench" id="main">
       <section class="bench__scope panel" aria-labelledby="scope-heading">
         <div class="panel__head">
@@ -102,6 +115,37 @@
             Plays the current patch. Sound starts only when you press Play or Space.
           </p>
         </div>
+
+        <div class="monitor-row" aria-label="Preview monitor">
+          <button
+            type="button"
+            class="btn btn--quiet"
+            data-testid="preview-mute"
+            aria-pressed="false"
+          >
+            Mute
+          </button>
+          <div class="monitor-row__volume">
+            <label class="mono label" for="preview-volume">Preview volume</label>
+            <input
+              type="range"
+              id="preview-volume"
+              data-testid="preview-volume"
+              min="0"
+              max="1"
+              step="0.05"
+              value="1"
+            />
+            <output id="preview-volume-value" for="preview-volume" class="mono">100%</output>
+          </div>
+          <label class="monitor-row__space" for="space-toggle">
+            <input type="checkbox" id="space-toggle" data-testid="space-toggle" checked />
+            Space plays
+          </label>
+          <p class="helper monitor-row__help">
+            Monitor volume affects live preview only. Exports keep their level.
+          </p>
+        </div>
       </section>
 
       <section class="bench__presets panel" aria-labelledby="presets-heading">
@@ -112,9 +156,72 @@
           </div>
         </div>
 
+        <div class="preset-active" data-testid="preset-active-info">
+          <p class="preset-active__blurb" data-testid="preset-active-blurb">
+            A soft wood and paper tap for small confirmations.
+          </p>
+          <p class="helper preset-active__use" data-testid="preset-use-when">
+            Use for small confirmations and gentle taps.
+          </p>
+        </div>
+
+        <div class="library-controls">
+          <div class="field library-controls__search">
+            <label class="mono label" for="preset-search">Search presets</label>
+            <input
+              type="search"
+              id="preset-search"
+              data-testid="preset-search"
+              placeholder="Search presets…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="field">
+            <label class="mono label" for="preset-set-filter">Set</label>
+            <select id="preset-set-filter" data-testid="preset-set-filter">
+              <option value="all" selected>All sets</option>
+              <option value="bench">Bench</option>
+              <option value="everyday">Everyday</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="mono label" for="preset-category-filter">Category</label>
+            <select id="preset-category-filter" data-testid="preset-category-filter">
+              <option value="all" selected>All categories</option>
+              <option value="feedback">Feedback</option>
+              <option value="toggle">Toggle</option>
+              <option value="outcome">Outcome</option>
+              <option value="alert">Alert</option>
+              <option value="navigation">Navigation</option>
+              <option value="input">Input</option>
+            </select>
+          </div>
+          <p
+            class="helper library-count"
+            data-testid="preset-count"
+            id="preset-count"
+            role="status"
+            aria-live="polite"
+          >
+            16 presets
+          </p>
+        </div>
+
+        <div class="preset-empty" data-testid="preset-empty" id="preset-empty" hidden>
+          <p>No presets match those filters.</p>
+          <button
+            type="button"
+            class="btn btn--quiet"
+            data-testid="preset-clear-filters"
+          >
+            Clear filters
+          </button>
+        </div>
+
         <div class="preset-group">
           <h3 class="preset-group__title">Starter presets</h3>
-          <p class="helper">Eight fixed starting points. They cannot be deleted.</p>
+          <p class="helper">Sixteen starting points in two sets. They cannot be deleted.</p>
           <ul class="preset-list" id="starter-presets" aria-label="Starter presets"></ul>
         </div>
 
@@ -154,14 +261,62 @@
             <h2 id="synth-heading">Patch controls</h2>
           </div>
           <div class="synth-toolbar">
-            <button
-              type="button"
-              class="btn btn--quiet"
-              data-testid="mutate"
-              aria-describedby="mutate-help"
-            >
-              Mutate
-            </button>
+            <div class="synth-toolbar__buttons">
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="undo"
+                disabled
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="redo"
+                disabled
+              >
+                Redo
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="revert"
+                disabled
+              >
+                Revert to preset
+              </button>
+              <button type="button" class="btn btn--quiet" data-testid="compare-set">
+                Set B
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="compare-toggle"
+                disabled
+              >
+                A/B
+              </button>
+              <output class="mono compare-state" data-testid="compare-state" id="compare-state">
+                No B
+              </output>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="shortcuts-button"
+                aria-haspopup="dialog"
+              >
+                Shortcuts
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="mutate"
+                aria-describedby="mutate-help"
+              >
+                Mutate
+              </button>
+            </div>
           </div>
         </div>
         <p class="helper synth-toolbar__help" id="mutate-help">
@@ -541,12 +696,88 @@
           </div>
         </div>
 
+        <div
+          class="export-tabs"
+          role="tablist"
+          aria-label="Export format"
+          data-testid="export-format-tabs"
+        >
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="function"
+            data-testid="export-format-function"
+            id="export-tab-function"
+            aria-selected="true"
+            aria-controls="snippet-preview"
+            tabindex="0"
+          >
+            Function
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="vanilla"
+            data-testid="export-format-vanilla"
+            id="export-tab-vanilla"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Vanilla helper
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="autowire"
+            data-testid="export-format-autowire"
+            id="export-tab-autowire"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Auto-wire
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="agent"
+            data-testid="export-format-agent"
+            id="export-tab-agent"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Agent prompt
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="json"
+            data-testid="export-format-json"
+            id="export-tab-json"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            JSON
+          </button>
+        </div>
+        <p class="helper export-hint" data-testid="export-format-hint" id="export-format-hint">
+          A compact playTock(ctx, when) function.
+        </p>
+
         <div class="export-actions">
           <button type="button" class="btn btn--primary" data-testid="download-wav">
             Download .wav
           </button>
           <button type="button" class="btn btn--quiet" data-testid="copy-snippet">
-            Copy TypeScript
+            Copy code
           </button>
         </div>
         <p class="export-status" id="export-status" data-testid="export-status">
@@ -568,6 +799,63 @@
         </div>
       </section>
     </main>
+
+    <dialog
+      id="shortcuts-dialog"
+      data-testid="shortcuts-dialog"
+      class="shortcuts-dialog"
+      aria-labelledby="shortcuts-title"
+    >
+      <div class="shortcuts-dialog__head">
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <button
+          type="button"
+          class="btn btn--quiet"
+          data-testid="shortcuts-close"
+        >
+          Close
+        </button>
+      </div>
+      <table class="shortcuts-table">
+        <tbody>
+          <tr>
+            <th scope="row"><kbd>Space</kbd> <span class="helper">(when enabled)</span></th>
+            <td>Play the active patch</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>1</kbd>-<kbd>8</kbd></th>
+            <td>Load Bench presets 1 to 8</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>M</kbd></th>
+            <td>Mutate</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>R</kbd></th>
+            <td>Revert to baseline</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd></th>
+            <td>Undo</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Shift</kbd>+<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd></th>
+            <td>Redo</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>?</kbd></th>
+            <td>Open or close this sheet</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Esc</kbd></th>
+            <td>Close this sheet</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="helper shortcuts-dialog__note">
+        Shortcuts pause while you type in a field.
+      </p>
+    </dialog>
 
     <div
       class="toast"
