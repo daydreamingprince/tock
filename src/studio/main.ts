@@ -92,6 +92,13 @@ const SNIPPET_LABELS: Record<ExportFormat, string> = {
   agent: 'Agent prompt preview',
   json: 'Patch JSON preview',
 };
+const SNIPPET_HELP_LABELS: Record<ExportFormat, string> = {
+  function: 'Read-only. Copy for a dependency-free playback function.',
+  vanilla: 'Read-only. Copy for a dependency-free playback function.',
+  autowire: 'Read-only. Copy for a dependency-free playback function.',
+  agent: 'Read-only. Copy this brief into your coding agent.',
+  json: 'Read-only. Copy this patch into your own runtime or backup.',
+};
 const SNIPPET_FALLBACK_LABELS: Record<ExportFormat, string> = {
   function: 'code',
   vanilla: 'code',
@@ -227,6 +234,7 @@ const exportTabsEl = byTestId<HTMLElement>('export-format-tabs');
 const exportTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.export-tab'));
 const exportFormatHint = byTestId<HTMLElement>('export-format-hint');
 const snippetLabelEl = byId<HTMLElement>('snippet-label');
+const snippetHelpEl = byId<HTMLElement>('snippet-help');
 const shortcutsButton = byTestId<HTMLButtonElement>('shortcuts-button');
 const shortcutsDialog = byTestId<HTMLDialogElement>('shortcuts-dialog');
 const shortcutsClose = byTestId<HTMLButtonElement>('shortcuts-close');
@@ -526,6 +534,7 @@ function scheduleSnippet(): void {
 function updateSnippet(): void {
   snippetPreview.textContent = generateExportText(clampPatch(state.patch), activeExportFormat);
   snippetLabelEl.textContent = SNIPPET_LABELS[activeExportFormat];
+  snippetHelpEl.textContent = SNIPPET_HELP_LABELS[activeExportFormat];
   const format = EXPORT_FORMATS.find((option) => option.id === activeExportFormat);
   exportFormatHint.textContent = format?.hint ?? '';
 }

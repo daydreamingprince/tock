@@ -625,6 +625,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   const preview = page.getByTestId('snippet-preview');
   const hint = page.getByTestId('export-format-hint');
+  const helper = page.getByTestId('snippet-help');
   const copy = page.getByTestId('copy-snippet');
   const status = page.getByTestId('export-status');
   const tabs = page.locator('.export-tab');
@@ -633,6 +634,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
   await expect(page.getByTestId('export-format-function')).toHaveAttribute('aria-selected', 'true');
   await expect(preview).toContainText('export function playTock(');
   await expect(hint).toHaveText('A compact playTock(ctx, when) function.');
+  await expect(helper).toHaveText('Read-only. Copy for a dependency-free playback function.');
   await expect(copy).toHaveText('Copy code');
 
   await page.getByTestId('export-format-vanilla').click();
@@ -654,6 +656,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
   await expect(hint).toHaveText(
     'A ready-to-paste brief with the code and wiring rules for your coding agent.',
   );
+  await expect(helper).toHaveText('Read-only. Copy this brief into your coding agent.');
   await expect(copy).toHaveText('Copy prompt');
   const previewAgent = ((await preview.textContent()) ?? '').trim();
   await copy.click();
@@ -666,6 +669,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
   await page.getByTestId('export-format-json').click();
   const jsonText = ((await preview.textContent()) ?? '').trim();
   expect(JSON.parse(jsonText).name).toBe('Soft Tap');
+  await expect(helper).toHaveText('Read-only. Copy this patch into your own runtime or backup.');
   await expect(copy).toHaveText('Copy JSON');
   await copy.click();
   const jsonClipboard = await page.evaluate(() => navigator.clipboard.readText());
@@ -689,6 +693,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
   await expect(page.getByTestId('export-format-json')).toBeFocused();
 
   await tabFunction.click();
+  await expect(helper).toHaveText('Read-only. Copy for a dependency-free playback function.');
   await setRange(page, 'control-freq', '932');
   await expect(preview).toContainText('932');
 });

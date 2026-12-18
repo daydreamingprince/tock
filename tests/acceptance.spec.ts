@@ -188,6 +188,7 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
   const dist = join(process.cwd(), 'dist');
   expect(existsSync(join(dist, 'index.html')), 'Run npm run build before this test').toBe(true);
   expect(existsSync(join(dist, 'studio', 'index.html'))).toBe(true);
+  expect(existsSync(join(dist, 'robots.txt'))).toBe(true);
 
   const server = await startStaticServer(dist, '/tock/');
   const context = await browser.newContext();
@@ -198,6 +199,21 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
     const landing = await page.goto(`${server.origin}/tock/`, { waitUntil: 'networkidle' });
     expect(landing?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle('Tock: UI micro-sound studio');
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(ogImage ?? '').toMatch(/\/social-preview\.png$/);
+    const speculationText = await page.locator('script[type="speculationrules"]').textContent();
+    const speculationRules = JSON.parse(speculationText ?? '{}') as {
+      prefetch?: Array<{ where?: { selector_matches?: string }; eagerness?: string }>;
+    };
+    expect(speculationRules.prefetch?.[0]?.eagerness).toBe('moderate');
+    expect(speculationRules.prefetch?.[0]?.where?.selector_matches ?? '').toContain(
+      'a[data-open-studio]',
+    );
+
+    const robots = await page.request.get(`${server.origin}/tock/robots.txt`);
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('Allow: /');
 
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -232,6 +248,19 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
     await page.getByTestId('play-trigger').click();
     await expect(studioStatus).toHaveText(/^Playing \d+ ms$/);
     await expect(studioStatus).toHaveText('Ready', { timeout: 3000 });
+
+    await expect(page.locator('#starter-presets .preset-btn')).toHaveCount(16);
+    await expect(page.locator('[data-testid="export-format-tabs"] [role="tab"]')).toHaveCount(5);
+    const preview = page.getByTestId('snippet-preview');
+    const copySnippet = page.getByTestId('copy-snippet');
+    await page.getByTestId('export-format-agent').click();
+    await expect(preview).toContainText('export function bindTock(');
+    await expect(preview).toContainText('not every click');
+    await expect(copySnippet).toHaveText('Copy prompt');
+    await page.getByTestId('export-format-json').click();
+    expect(JSON.parse(((await preview.textContent()) ?? '').trim()).name).toBe('Soft Tap');
+    await page.getByTestId('export-format-function').click();
+    await expect(preview).toContainText('export function playTock(');
 
     expect(errors).toEqual([]);
     expect(external).toEqual([]);
