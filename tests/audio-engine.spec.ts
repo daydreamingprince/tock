@@ -19,7 +19,7 @@ test.afterEach(() => {
   expect(consoleErrors).toEqual([]);
 });
 
-test('starter presets are exactly eight in order with valid clamped patches', async ({ page }) => {
+test('starter presets are sixteen in order with valid clamped patches and metadata', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
     const presets = await load('/src/audio/presets.ts');
@@ -32,6 +32,11 @@ test('starter presets are exactly eight in order with valid clamped patches', as
       id: entry.id,
       label: entry.label,
       blurb: entry.blurb,
+      category: entry.category,
+      useWhen: entry.useWhen,
+      tags: entry.tags,
+      set: entry.set,
+      pairId: entry.pairId ?? null,
       valid:
         entry.patch.version === 1 &&
         entry.patch.name === entry.label &&
@@ -51,6 +56,10 @@ test('starter presets are exactly eight in order with valid clamped patches', as
         within(entry.patch.seed, limits.seed),
     }));
 
+    const toggleOn = presets.getStarter('toggle-on');
+    const toggleOff = presets.getStarter('toggle-off');
+    const filter = (options: any) => presets.filterStarterPresets(options).map((entry: any) => entry.id);
+
     return {
       rows,
       count: presets.STARTER_PRESETS.length,
@@ -58,11 +67,25 @@ test('starter presets are exactly eight in order with valid clamped patches', as
       defaultMatches: JSON.stringify(presets.DEFAULT_PATCH) === JSON.stringify(presets.STARTER_PRESETS[0].patch),
       lookup: presets.getStarter('error-thud')?.id ?? null,
       missing: presets.getStarter('nope') ?? null,
+      categories: presets.PRESET_CATEGORIES.map((entry: any) => ({ id: entry.id, label: entry.label })),
+      sets: presets.PRESET_SETS.map((entry: any) => ({ id: entry.id, label: entry.label, blurb: entry.blurb })),
+      pair: { on: toggleOn?.pairId ?? null, off: toggleOff?.pairId ?? null },
+      allCount: filter({}),
+      everyday: filter({ set: 'everyday' }),
+      bench: filter({ set: 'bench' }),
+      alerts: filter({ category: 'alert' }),
+      queryClipboard: filter({ query: 'clipboard' }),
+      queryLabelCase: filter({ query: 'COPY TICK' }),
+      querySetCategory: filter({ query: 'message', set: 'everyday', category: 'alert' }),
+      queryUseWhen: filter({ query: 'focus' }),
+      queryTag: filter({ query: 'trash' }),
+      queryNone: filter({ query: 'zzzz-no-match' }),
+      empty: filter({ set: 'all', category: 'all', query: '  ' }),
     };
   });
 
-  expect(result.count).toBe(8);
-  expect(result.rows.map((row: any) => row.label)).toEqual([
+  expect(result.count).toBe(16);
+  expect(result.rows.slice(0, 8).map((row: any) => row.label)).toEqual([
     'Soft Tap',
     'Mechanical Click',
     'Toggle On',
@@ -72,7 +95,7 @@ test('starter presets are exactly eight in order with valid clamped patches', as
     'Subtle Pop',
     'Notification Ping',
   ]);
-  expect(result.rows.map((row: any) => row.id)).toEqual([
+  expect(result.rows.slice(0, 8).map((row: any) => row.id)).toEqual([
     'soft-tap',
     'mechanical-click',
     'toggle-on',
@@ -82,14 +105,65 @@ test('starter presets are exactly eight in order with valid clamped patches', as
     'subtle-pop',
     'notification-ping',
   ]);
+  expect(result.rows.slice(8).map((row: any) => row.id)).toEqual([
+    'copy-tick',
+    'send-whoosh',
+    'tab-switch',
+    'checkmark',
+    'warning-tap',
+    'delete-snap',
+    'focus-tick',
+    'message-drop',
+  ]);
+  expect(result.rows.slice(8).map((row: any) => row.label)).toEqual([
+    'Copy Tick',
+    'Send Whoosh',
+    'Tab Switch',
+    'Checkmark',
+    'Warning Tap',
+    'Delete Snap',
+    'Focus Tick',
+    'Message Drop',
+  ]);
   const ids = result.rows.map((row: any) => row.id);
-  expect(new Set(ids).size).toBe(8);
+  expect(new Set(ids).size).toBe(16);
+  const validCategories = ['feedback', 'toggle', 'outcome', 'alert', 'navigation', 'input'];
   for (const row of result.rows) {
     expect(row.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect(row.blurb.length).toBeGreaterThan(10);
     expect(row.blurb).not.toContain('\u2014');
+    expect(row.useWhen.length).toBeGreaterThan(10);
+    expect(row.useWhen).not.toContain('\u2014');
+    expect(validCategories).toContain(row.category);
+    expect(['bench', 'everyday']).toContain(row.set);
+    expect(Array.isArray(row.tags)).toBe(true);
+    expect(row.tags.length).toBeGreaterThan(0);
     expect(row.valid).toBe(true);
   }
+  expect(result.rows.filter((row: any) => row.set === 'bench')).toHaveLength(8);
+  expect(result.rows.filter((row: any) => row.set === 'everyday')).toHaveLength(8);
+  expect(result.pair).toEqual({ on: 'toggle-off', off: 'toggle-on' });
+  expect(result.categories).toEqual([
+    { id: 'all', label: 'All' },
+    { id: 'feedback', label: 'Feedback' },
+    { id: 'toggle', label: 'Toggle' },
+    { id: 'outcome', label: 'Outcome' },
+    { id: 'alert', label: 'Alert' },
+    { id: 'navigation', label: 'Navigation' },
+    { id: 'input', label: 'Input' },
+  ]);
+  expect(result.sets.map((entry: any) => entry.label)).toEqual(['Bench', 'Everyday']);
+  expect(result.allCount).toHaveLength(16);
+  expect(result.empty).toHaveLength(16);
+  expect(result.everyday).toHaveLength(8);
+  expect(result.bench).toHaveLength(8);
+  expect(result.alerts.sort()).toEqual(['error-thud', 'message-drop', 'notification-ping', 'warning-tap']);
+  expect(result.queryClipboard).toEqual(['copy-tick']);
+  expect(result.queryLabelCase).toEqual(['copy-tick']);
+  expect(result.querySetCategory).toEqual(['message-drop']);
+  expect(result.queryUseWhen).toContain('focus-tick');
+  expect(result.queryTag).toEqual(['delete-snap']);
+  expect(result.queryNone).toEqual([]);
   expect(result.defaultName).toBe('Soft Tap');
   expect(result.defaultMatches).toBe(true);
   expect(result.lookup).toBe('error-thud');
@@ -320,7 +394,7 @@ test('analyze helpers compute peak, trim tails, cap length, and preview envelope
   expect(result.envelopeEmpty).toBe(0);
 });
 
-test('all eight starter presets render valid, trimmed, non-clipping WAVs', async ({ page }) => {
+test('all sixteen starter presets render valid, trimmed, non-clipping WAVs', async ({ page }) => {
   const rows = await page.evaluate(async () => {
     const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
     const engine = await load('/src/audio/engine.ts');
@@ -366,7 +440,7 @@ test('all eight starter presets render valid, trimmed, non-clipping WAVs', async
     return results;
   });
 
-  expect(rows).toHaveLength(8);
+  expect(rows).toHaveLength(16);
   for (const row of rows) {
     expect(row.riff).toBe('RIFF');
     expect(row.wave).toBe('WAVE');
@@ -542,4 +616,237 @@ test('mutatePatch keeps 60 deterministic runs in safe ranges and audible', async
   expect(result.durationsValid).toBe(true);
   expect(result.hostileFreq).toBeGreaterThanOrEqual(80);
   expect(result.hostileLength).toBeGreaterThanOrEqual(40);
+});
+
+test('TockEngine prime creates one context without scheduling sound and reuses it', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
+    const Original = window.AudioContext;
+    let created = 0;
+    let oscillators = 0;
+    let bufferSources = 0;
+    class TrackedContext extends Original {
+      constructor() {
+        super();
+        created += 1;
+      }
+      createOscillator() {
+        oscillators += 1;
+        return super.createOscillator();
+      }
+      createBufferSource() {
+        bufferSources += 1;
+        return super.createBufferSource();
+      }
+    }
+    (window as any).AudioContext = TrackedContext;
+
+    const engineModule = await load('/src/audio/engine.ts');
+    const { DEFAULT_PATCH } = await load('/src/audio/presets.ts');
+    const engine = new engineModule.TockEngine();
+    const createdBeforePrime = created;
+
+    engine.prime();
+    engine.prime();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const afterPrime = {
+      created,
+      oscillators,
+      bufferSources,
+      voices: (engine as any).voices.length,
+      analyser: engine.getAnalyser(),
+    };
+
+    await engine.play(DEFAULT_PATCH);
+    const afterPlay = {
+      created,
+      oscillators,
+      bufferSources,
+      voices: (engine as any).voices.length,
+    };
+
+    engine.dispose();
+    engine.dispose();
+    const afterDispose = { analyser: engine.getAnalyser(), voices: (engine as any).voices.length };
+    (window as any).AudioContext = Original;
+
+    return {
+      createdBeforePrime,
+      afterPrime: {
+        created: afterPrime.created,
+        oscillators: afterPrime.oscillators,
+        bufferSources: afterPrime.bufferSources,
+        voices: afterPrime.voices,
+        hasAnalyser: afterPrime.analyser !== null,
+      },
+      afterPlay,
+      afterDispose,
+    };
+  });
+
+  expect(result.createdBeforePrime).toBe(0);
+  expect(result.afterPrime).toEqual({
+    created: 1,
+    oscillators: 0,
+    bufferSources: 0,
+    voices: 0,
+    hasAnalyser: true,
+  });
+  expect(result.afterPlay.created).toBe(1);
+  expect(result.afterPlay.oscillators).toBe(1);
+  expect(result.afterPlay.bufferSources).toBe(1);
+  expect(result.afterPlay.voices).toBeGreaterThanOrEqual(1);
+  expect(result.afterDispose).toEqual({ analyser: null, voices: 0 });
+});
+
+test('TockEngine monitor gain applies before and after context creation without muting scope or renders', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
+    const engineModule = await load('/src/audio/engine.ts');
+    const { DEFAULT_PATCH } = await load('/src/audio/presets.ts');
+    const engine = new engineModule.TockEngine();
+
+    engine.setMonitor(5, false);
+    engine.setMonitor(Number.NaN, false);
+    const storedFallback = { volume: (engine as any).monitorVolume, muted: (engine as any).monitorMuted };
+
+    const engine2 = new engineModule.TockEngine();
+    engine2.setMonitor(0.4, false);
+    const beforeContext = { previewGain: (engine2 as any).previewGain, volume: (engine2 as any).monitorVolume };
+    await engine2.ensureContext();
+    const gainBefore = (engine2 as any).previewGain.gain.value;
+    const analyser = engine2.getAnalyser();
+    const fft = analyser ? analyser.fftSize : 0;
+
+    engine2.setMonitor(0.25, true);
+    const gainMuted = (engine2 as any).previewGain.gain.value;
+    const analyserWhileMuted = engine2.getAnalyser() !== null;
+    await engine2.play(DEFAULT_PATCH);
+    const voicesMuted = (engine2 as any).voices.length;
+    const render = await engineModule.renderPatch(DEFAULT_PATCH);
+    const peakWhileMuted = render.peakDb;
+
+    engine2.setMonitor(-3, false);
+    const gainClampedLow = (engine2 as any).previewGain.gain.value;
+    engine2.setMonitor(0.6, false);
+    const gainUpdated = (engine2 as any).previewGain.gain.value;
+    engine2.setMonitor(2, false);
+    const gainClampedHigh = (engine2 as any).previewGain.gain.value;
+
+    engine2.dispose();
+    const afterDispose = {
+      analyser: engine2.getAnalyser(),
+      previewGain: (engine2 as any).previewGain,
+    };
+    engine.dispose();
+
+    return {
+      storedFallback,
+      beforeContext: { previewGainIsNull: beforeContext.previewGain === null, volume: beforeContext.volume },
+      gainBefore,
+      fft,
+      gainMuted,
+      analyserWhileMuted,
+      voicesMuted,
+      peakWhileMuted,
+      gainClampedLow,
+      gainUpdated,
+      gainClampedHigh,
+      afterDispose,
+    };
+  });
+
+  expect(result.storedFallback).toEqual({ volume: 1, muted: false });
+  expect(result.beforeContext).toEqual({ previewGainIsNull: true, volume: 0.4 });
+  expect(result.gainBefore).toBeCloseTo(0.4, 5);
+  expect(result.fft).toBe(2048);
+  expect(result.gainMuted).toBe(0);
+  expect(result.analyserWhileMuted).toBe(true);
+  expect(result.voicesMuted).toBeGreaterThanOrEqual(1);
+  expect(result.peakWhileMuted).toBeLessThanOrEqual(-5.5);
+  expect(result.peakWhileMuted).toBeGreaterThan(-24);
+  expect(result.gainClampedLow).toBe(0);
+  expect(result.gainUpdated).toBeCloseTo(0.6, 5);
+  expect(result.gainClampedHigh).toBe(1);
+  expect(result.afterDispose).toEqual({ analyser: null, previewGain: null });
+});
+
+test('TockEngine resumes interrupted and suspended contexts and replaces closed ones', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
+    const Original = window.AudioContext;
+    const instances: any[] = [];
+    class FakeParam {
+      value = 1;
+      setValueAtTime(value: number) {
+        this.value = value;
+      }
+      cancelScheduledValues() {}
+    }
+    class FakeNode {
+      connect() {
+        return this;
+      }
+      disconnect() {}
+    }
+    class FakeContext {
+      state = 'interrupted';
+      currentTime = 0;
+      destination = new FakeNode();
+      resumeCalls = 0;
+      constructor() {
+        instances.push(this);
+      }
+      createAnalyser() {
+        const node = new FakeNode() as any;
+        node.fftSize = 0;
+        return node;
+      }
+      createGain() {
+        const node = new FakeNode() as any;
+        node.gain = new FakeParam();
+        return node;
+      }
+      resume() {
+        this.resumeCalls += 1;
+        this.state = 'running';
+        return Promise.resolve();
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    (window as any).AudioContext = FakeContext;
+
+    const engineModule = await load('/src/audio/engine.ts');
+    const engine = new engineModule.TockEngine();
+    await engine.ensureContext();
+    const afterCreate = { count: instances.length, resumeCalls: instances[0].resumeCalls, state: instances[0].state };
+
+    instances[0].state = 'interrupted';
+    await engine.ensureContext();
+    const afterInterrupted = { count: instances.length, resumeCalls: instances[0].resumeCalls, state: instances[0].state };
+
+    instances[0].state = 'suspended';
+    await engine.ensureContext();
+    const afterSuspended = { count: instances.length, resumeCalls: instances[0].resumeCalls, state: instances[0].state };
+
+    instances[0].state = 'closed';
+    await engine.ensureContext();
+    const afterClosed = { count: instances.length, ctxMatchesSecond: (engine as any).ctx === instances[1] };
+
+    engine.prime();
+    const afterPrimeExisting = { count: instances.length, resumeCalls: instances[1].resumeCalls };
+
+    engine.dispose();
+    engine.dispose();
+    (window as any).AudioContext = Original;
+    return { afterCreate, afterInterrupted, afterSuspended, afterClosed, afterPrimeExisting };
+  });
+
+  expect(result.afterCreate).toEqual({ count: 1, resumeCalls: 1, state: 'running' });
+  expect(result.afterInterrupted).toEqual({ count: 1, resumeCalls: 2, state: 'running' });
+  expect(result.afterSuspended).toEqual({ count: 1, resumeCalls: 3, state: 'running' });
+  expect(result.afterClosed).toEqual({ count: 2, ctxMatchesSecond: true });
+  expect(result.afterPrimeExisting.count).toBe(2);
 });

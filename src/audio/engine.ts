@@ -161,21 +161,40 @@ export async function renderPatch(patch: TockPatch, sampleRate = 44100): Promise
   return { wav, samples, sampleRate: rate, durationMs, peakDb };
 }
 
+function needsResume(ctx: AudioContext): boolean {
+  const state = ctx.state as string;
+  return state === 'suspended' || state === 'interrupted';
+}
+
 export class TockEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private previewGain: GainNode | null = null;
+  private monitorVolume = 1;
+  private monitorMuted = false;
   private voices: VoiceHandle[] = [];
 
   async ensureContext(): Promise<AudioContext> {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') {
-        try {
-          await this.ctx.resume();
-        } catch {
-          // Scheduling still works while suspended; a later gesture can resume it.
+      const state = this.ctx.state as string;
+      if (state === 'closed') {
+        for (const voice of this.voices) {
+          this.releaseVoice(voice);
         }
+        this.voices = [];
+        this.ctx = null;
+        this.analyser = null;
+        this.previewGain = null;
+      } else {
+        if (needsResume(this.ctx)) {
+          try {
+            await this.ctx.resume();
+          } catch {
+            // Scheduling still works while suspended; a later gesture can resume it.
+          }
+        }
+        return this.ctx;
       }
-      return this.ctx;
     }
     if (typeof window === 'undefined') {
       throw new Error('Web Audio is not available in this environment.');
@@ -189,10 +208,14 @@ export class TockEngine {
     const ctx = new Ctor();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
-    analyser.connect(ctx.destination);
+    const previewGain = ctx.createGain();
+    previewGain.gain.value = this.monitorMuted ? 0 : this.monitorVolume;
+    analyser.connect(previewGain);
+    previewGain.connect(ctx.destination);
     this.ctx = ctx;
     this.analyser = analyser;
-    if (ctx.state === 'suspended') {
+    this.previewGain = previewGain;
+    if (needsResume(ctx)) {
       try {
         await ctx.resume();
       } catch {
@@ -200,6 +223,42 @@ export class TockEngine {
       }
     }
     return ctx;
+  }
+
+  prime(): void {
+    try {
+      if (this.ctx) {
+        if (needsResume(this.ctx)) {
+          void this.ctx.resume().catch(() => undefined);
+        }
+        return;
+      }
+      if (typeof window === 'undefined') {
+        return;
+      }
+      void this.ensureContext().catch(() => undefined);
+    } catch {
+      // Prewarm is best effort and must never throw.
+    }
+  }
+
+  setMonitor(volume: number, muted: boolean): void {
+    const parsed = typeof volume === 'number' && Number.isFinite(volume) ? volume : 1;
+    this.monitorVolume = Math.min(1, Math.max(0, parsed));
+    this.monitorMuted = Boolean(muted);
+    if (!this.previewGain || !this.ctx) {
+      return;
+    }
+    const target = this.monitorMuted ? 0 : this.monitorVolume;
+    try {
+      const param = this.previewGain.gain;
+      const now = this.ctx.currentTime;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(target, now);
+      param.value = target;
+    } catch {
+      // Gain updates are best effort; the next context creation applies stored settings.
+    }
   }
 
   getAnalyser(): AnalyserNode | null {
@@ -282,12 +341,19 @@ export class TockEngine {
         // Already disconnected.
       }
     }
-    if (this.ctx) {
-      const ctx = this.ctx;
-      this.ctx = null;
-      this.analyser = null;
+    if (this.previewGain) {
+      try {
+        this.previewGain.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+    }
+    const ctx = this.ctx;
+    this.ctx = null;
+    this.analyser = null;
+    this.previewGain = null;
+    if (ctx) {
       void ctx.close().catch(() => undefined);
     }
-    this.analyser = null;
   }
 }
