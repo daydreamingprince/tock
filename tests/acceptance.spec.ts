@@ -886,3 +886,68 @@ test('public-file hygiene keeps AI files ignored and shipped copy clean', () => 
     );
   }
 });
+
+test('launch files and public metadata are present and consistent', () => {
+  const root = process.cwd();
+  const read = (file: string): string => readFileSync(join(root, file), 'utf8');
+  const exists = (file: string): boolean => existsSync(join(root, file));
+
+  const docs = ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'LICENSE'];
+  const visibleCopy = ['index.html', 'studio/index.html'];
+  for (const file of docs) {
+    expect(exists(file), `${file} exists`).toBe(true);
+    expect(read(file), `${file} contains an em dash`).not.toContain('\u2014');
+  }
+  const hype =
+    /supercharge|seamless|effortless|revolutionary|unleash|game[-\s]?changer|blazing|10x|cutting[-\s]?edge|next[-\s]?level|empower|elevate|trusted by/i;
+  for (const file of [...docs, ...visibleCopy]) {
+    expect(read(file), `${file} contains a banned hype phrase`).not.toMatch(hype);
+  }
+
+  const ciPath = '.github/workflows/ci.yml';
+  expect(exists(ciPath), 'CI workflow exists').toBe(true);
+  expect(exists('.github/workflows/pages.yml'), 'Pages workflow exists').toBe(true);
+  const ci = read(ciPath);
+  for (const command of ['npm run typecheck', 'npm run build', 'npm run test:e2e']) {
+    expect(ci, `CI runs ${command}`).toContain(command);
+  }
+  expect(ci).toContain('chromium webkit');
+
+  const pkg = JSON.parse(read('package.json')) as {
+    version?: string;
+    private?: boolean;
+    license?: string;
+    dependencies?: Record<string, string>;
+  };
+  expect(pkg.version).toBe('0.2.0');
+  expect(pkg.private).toBe(true);
+  expect(pkg.license).toBe('MIT');
+  expect(pkg.dependencies ?? {}).toEqual({});
+  const lock = JSON.parse(read('package-lock.json')) as {
+    version?: string;
+    packages?: Record<string, { version?: string }>;
+  };
+  expect(lock.version).toBe('0.2.0');
+  expect(lock.packages?.['']?.version).toBe('0.2.0');
+
+  const license = read('LICENSE');
+  expect(license.startsWith('MIT License')).toBe(true);
+  expect(license).toContain('Copyright (c) 2026 daydreamingprince');
+
+  const png = readFileSync(join(root, 'public/social-preview.png'));
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(png.subarray(12, 16).toString('ascii')).toBe('IHDR');
+  expect(png.readUInt32BE(16), 'social preview width').toBe(1280);
+  expect(png.readUInt32BE(20), 'social preview height').toBe(640);
+
+  expect(exists('docs/media/tock-demo.gif'), 'demo GIF exists').toBe(true);
+  const gif = readFileSync(join(root, 'docs/media/tock-demo.gif'));
+  expect(gif.subarray(0, 6).toString('ascii')).toBe('GIF89a');
+  expect(statSync(join(root, 'docs/media/tock-demo.gif')).size).toBeLessThanOrEqual(5 * 1024 * 1024);
+
+  const readme = read('README.md');
+  for (const reference of ['docs/media/tock-demo.gif', 'LICENSE', 'CONTRIBUTING.md', 'CHANGELOG.md']) {
+    expect(readme, `README references ${reference}`).toContain(reference);
+    expect(exists(reference), `${reference} exists`).toBe(true);
+  }
+});

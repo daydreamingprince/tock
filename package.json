@@ -1,7 +1,32 @@
 {
   "name": "tock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "description": "Browser-only studio for shaping, testing, and exporting short UI sounds with zero runtime dependencies.",
+  "license": "MIT",
+  "homepage": "https://daydreamingprince.github.io/tock/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daydreamingprince/tock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/daydreamingprince/tock/issues"
+  },
+  "keywords": [
+    "ui-sound",
+    "web-audio",
+    "sound-design",
+    "micro-interactions",
+    "developer-tools",
+    "typescript",
+    "vite",
+    "zero-dependencies",
+    "audio",
+    "web-audio-api"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
