@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expectPlaying, expectReady, installStatusHistory } from './status-history';
 
 const STATION_ORDER = ['arrival', 'tap', 'switch', 'chime', 'thud', 'export'] as const;
 type StationId = (typeof STATION_ORDER)[number];
@@ -120,18 +121,6 @@ async function clickInPlace(page: Page, locator: Locator, label = 'control'): Pr
   expect(centerY, `${label} center y`).toBeGreaterThanOrEqual(0);
   expect(centerY, `${label} center y`).toBeLessThanOrEqual(viewport.height);
   await page.mouse.click(centerX, centerY);
-}
-
-async function statusText(page: Page): Promise<string> {
-  return ((await page.getByTestId('landing-status').textContent()) ?? '').trim();
-}
-
-async function expectPlaying(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toMatch(/^Playing \d+ ms$/);
-}
-
-async function expectReady(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toBe('Ready');
 }
 
 async function canvasColorCount(page: Page): Promise<number> {
@@ -260,6 +249,7 @@ test('scrolling maps stations to patches, readouts, label, progress, and scope',
 test('trigger click and Space on the body play the active patch', async ({ page, baseURL }) => {
   const { errors } = collectIssues(page, baseURL);
   await installAudioContextCounter(page);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(await audioContextCount(page)).toBe(0);
 
@@ -285,7 +275,7 @@ test('trigger click and Space on the body play the active patch', async ({ page,
     }
   });
   await page.keyboard.press('Space');
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toMatch(/^Playing 3[0-9]{2} ms$/);
+  await expectPlaying(page, /^Playing 3[0-9]{2} ms$/);
   await expectReady(page);
 
   expect(errors).toEqual([]);
@@ -297,6 +287,7 @@ test('switch station toggle flips state, plays, and survives scroll round trips'
 }) => {
   const { errors } = collectIssues(page, baseURL);
   await installAudioContextCounter(page);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
 
   await scrollToStation(page, 'switch');
@@ -379,6 +370,7 @@ test('reduced motion loads, reaches every station, and keeps controls working', 
   baseURL,
 }) => {
   const { errors } = collectIssues(page, baseURL);
+  await installStatusHistory(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('landing-status')).toHaveText('Ready');
@@ -630,6 +622,7 @@ test('Space on the focused toggle flips it once and plays without a global doubl
   baseURL,
 }) => {
   const { errors } = collectIssues(page, baseURL);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   await scrollToStation(page, 'switch');
 

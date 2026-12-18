@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectPlaying, expectReady, installStatusHistory } from './status-history';
 
 const FEATURE_TITLES = [
   'Undo every edit',
@@ -105,18 +106,6 @@ async function scrollToStation(page: Page, id: string, frac = 0.5): Promise<void
   await expect(page.getByTestId(`landing-station-${id}`)).toHaveAttribute('data-active', 'true');
 }
 
-async function statusText(page: Page): Promise<string> {
-  return ((await page.getByTestId('landing-status').textContent()) ?? '').trim();
-}
-
-async function expectPlaying(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toMatch(/^Playing \d+ ms$/);
-}
-
-async function expectReady(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toBe('Ready');
-}
-
 async function canvasColorCount(page: Page): Promise<number> {
   return page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="landing-scope"]');
@@ -212,6 +201,7 @@ test('hero play prewarms on pointerdown, plays Soft Tap without changing station
   page,
 }) => {
   await installAudioCounters(page);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   expect(await audioCounters(page)).toEqual({ ctx: 0, osc: 0 });
@@ -305,6 +295,7 @@ test('landing stays usable before lazy ScrollCraft resolves and mounts without w
     await route.continue();
   });
 
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   expect(
     await page.evaluate(() => Boolean((window as unknown as { ScrollCraft?: unknown }).ScrollCraft)),
@@ -349,6 +340,7 @@ test('Space preference off disables the shortcut, updates the hint, and keeps he
   page,
 }) => {
   await installAudioCounters(page);
+  await installStatusHistory(page);
   await page.addInitScript(() => {
     try {
       localStorage.setItem(
@@ -383,6 +375,7 @@ test('Space preference off disables the shortcut, updates the hint, and keeps he
 
 test('default Space preference keeps the hint and plays the active patch', async ({ page }) => {
   await installAudioCounters(page);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
 
   await expect(page.locator('.landing-hint')).toHaveText(

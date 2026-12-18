@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import {
+  expectPlaying,
+  expectReady,
+  installStatusHistory,
+  statusHistory,
+} from './status-history';
 
 function collectIssues(page: Page, baseURL: string) {
   const errors: string[] = [];
@@ -20,42 +26,6 @@ function collectIssues(page: Page, baseURL: string) {
     }
   });
   return { errors, external };
-}
-
-async function statusText(page: Page): Promise<string> {
-  return ((await page.getByTestId('status').textContent()) ?? '').trim();
-}
-
-async function expectPlaying(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toMatch(/^Playing \d+ ms$/);
-}
-
-async function expectReady(page: Page): Promise<void> {
-  await expect.poll(() => statusText(page), { timeout: 3000 }).toBe('Ready');
-}
-
-async function installStatusLog(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const holder = window as unknown as { __statusLog?: string[] };
-    holder.__statusLog = [];
-    const element = document.querySelector('[data-testid="status"]');
-    if (!element) {
-      return;
-    }
-    const record = (): void => {
-      const text = (element.textContent ?? '').trim();
-      const log = holder.__statusLog;
-      if (log && log[log.length - 1] !== text) {
-        log.push(text);
-      }
-    };
-    new MutationObserver(record).observe(element, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-    record();
-  });
 }
 
 async function setRange(page: Page, testId: string, value: string): Promise<void> {
@@ -150,8 +120,8 @@ test('clicking a starter preset loads it, updates controls and hash, and plays',
   baseURL,
 }) => {
   const issues = collectIssues(page, baseURL ?? 'http://127.0.0.1:4173');
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
-  await installStatusLog(page);
 
   await page.getByTestId('preset-mechanical-click').click();
   await expect(page.getByTestId('patch-name')).toHaveText('Mechanical Click');
@@ -163,16 +133,7 @@ test('clicking a starter preset loads it, updates controls and hash, and plays',
   await expect(page.getByTestId('preset-mechanical-click')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('preset-soft-tap')).toHaveAttribute('aria-pressed', 'false');
 
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __statusLog?: string[] }).__statusLog?.some((text) =>
-            /^Playing \d+ ms$/.test(text),
-          ) ?? false,
-      ),
-    )
-    .toBe(true);
+  await expectPlaying(page);
   await expectReady(page);
   expect(issues.external).toEqual([]);
   expect(issues.errors).toEqual([]);
@@ -213,8 +174,8 @@ test('slider edit updates readout and hash without adding history entries', asyn
 });
 
 test('Space plays on body, but not inside form controls or on key repeat', async ({ page }) => {
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
-  await installStatusLog(page);
 
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) {
@@ -233,12 +194,9 @@ test('Space plays on body, but not inside form controls or on key repeat', async
   await expect(slider).toHaveValue(before);
   await expect(page.getByTestId('status')).toHaveText('Ready');
 
-  const playsBefore = await page.evaluate(
-    () =>
-      (window as unknown as { __statusLog?: string[] }).__statusLog?.filter((text) =>
-        /^Playing \d+ ms$/.test(text),
-      ).length ?? 0,
-  );
+  const playsBefore = (await statusHistory(page)).filter((text) =>
+    /^Playing \d+ ms$/.test(text),
+  ).length;
   await page.evaluate(() => {
     document.body.dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -251,17 +209,15 @@ test('Space plays on body, but not inside form controls or on key repeat', async
     );
   });
   await page.waitForTimeout(220);
-  const playsAfter = await page.evaluate(
-    () =>
-      (window as unknown as { __statusLog?: string[] }).__statusLog?.filter((text) =>
-        /^Playing \d+ ms$/.test(text),
-      ).length ?? 0,
-  );
+  const playsAfter = (await statusHistory(page)).filter((text) =>
+    /^Playing \d+ ms$/.test(text),
+  ).length;
   expect(playsAfter).toBe(playsBefore);
   await expect(page.getByTestId('status')).toHaveText('Ready');
 });
 
 test('context tester controls update state and play the active patch', async ({ page }) => {
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   await expectReady(page);
 
@@ -377,6 +333,7 @@ test('storage failures show a readable status and keep the studio usable', async
   baseURL,
 }) => {
   const issues = collectIssues(page, baseURL ?? 'http://127.0.0.1:4173');
+  await installStatusHistory(page);
   await page.addInitScript(() => {
     Storage.prototype.getItem = function getItem(): string | null {
       throw new DOMException('Blocked by test', 'SecurityError');
@@ -400,6 +357,7 @@ test('320px viewport and reduced motion load without overflow or errors', async 
   baseURL,
 }) => {
   const issues = collectIssues(page, baseURL ?? 'http://127.0.0.1:4173');
+  await installStatusHistory(page);
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/studio/', { waitUntil: 'networkidle' });
 
@@ -554,6 +512,7 @@ test('24 saved preset cap shows a recovery message and keeps the studio usable',
   await page.addInitScript((saved) => {
     localStorage.setItem('tock.presets.v1', JSON.stringify(saved));
   }, entries);
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   await expect(page.locator('[data-testid^="saved-preset-"]')).toHaveCount(24);
 

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectPlaying, expectReady, installStatusHistory } from './status-history';
 
 test.setTimeout(90_000);
 
@@ -23,15 +24,12 @@ function collectIssues(page: Page, baseURL: string | undefined) {
   return { errors, external };
 }
 
-async function statusText(page: Page): Promise<string> {
-  return ((await page.getByTestId('landing-status').textContent()) ?? '').trim();
-}
-
 test('landing shell, hero play, and thud station work across browsers', async ({
   page,
   baseURL,
 }) => {
   const { errors, external } = collectIssues(page, baseURL);
+  await installStatusHistory(page);
   await page.goto('/', { waitUntil: 'networkidle' });
 
   const h1 = page.getByRole('heading', { level: 1 });
@@ -40,8 +38,8 @@ test('landing shell, hero play, and thud station work across browsers', async ({
 
   const heroPlay = page.getByTestId('landing-hero-play');
   await heroPlay.click();
-  await expect.poll(() => statusText(page), { timeout: 4000 }).toMatch(/^Playing \d+ ms$/);
-  await expect.poll(() => statusText(page), { timeout: 4000 }).toBe('Ready');
+  await expectPlaying(page, { timeout: 4000 });
+  await expectReady(page, { timeout: 4000 });
 
   await page.waitForFunction(() => {
     const act = document.querySelector<HTMLElement>('[data-testid="landing-act"]');

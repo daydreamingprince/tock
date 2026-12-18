@@ -3,6 +3,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, statSync } fro
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { extname, join, resolve, sep } from 'node:path';
+import { expectPlaying, installStatusHistory } from './status-history';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -193,6 +194,7 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
   const server = await startStaticServer(dist, '/tock/');
   const context = await browser.newContext();
   const page = await context.newPage();
+  await installStatusHistory(page);
   const { errors, external } = attachIssueCollectors(page, server.origin);
 
   try {
@@ -232,7 +234,7 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
     const landingStatus = page.getByTestId('landing-status');
     await expect(landingStatus).toHaveText('Ready');
     await page.getByTestId('landing-trigger').click();
-    await expect(landingStatus).toHaveText(/^Playing \d+ ms$/);
+    await expectPlaying(page);
     await expect(landingStatus).toHaveText('Ready', { timeout: 3000 });
 
     await page.getByTestId('landing-open-studio').click();
@@ -246,7 +248,7 @@ test('production build works from a /tock/ subpath', async ({ browser }) => {
     const studioStatus = page.getByTestId('status');
     await expect(studioStatus).toHaveText('Ready');
     await page.getByTestId('play-trigger').click();
-    await expect(studioStatus).toHaveText(/^Playing \d+ ms$/);
+    await expectPlaying(page);
     await expect(studioStatus).toHaveText('Ready', { timeout: 3000 });
 
     await expect(page.locator('#starter-presets .preset-btn')).toHaveCount(16);
@@ -552,6 +554,7 @@ test('share flow round-trips a patch without autoplay and updates hash without h
   expect(copied).toContain('#patch=');
 
   const fresh = await context.newPage();
+  await installStatusHistory(fresh);
   await installAudioContextCounter(fresh);
   await fresh.goto(copied, { waitUntil: 'networkidle' });
   await expect(fresh.getByTestId('patch-name')).toHaveText('Success Chime');
@@ -565,7 +568,7 @@ test('share flow round-trips a patch without autoplay and updates hash without h
   await expect(fresh.getByTestId('status')).not.toContainText('Playing');
 
   await fresh.getByTestId('play-trigger').click();
-  await expect(fresh.getByTestId('status')).toHaveText(/^Playing \d+ ms$/);
+  await expectPlaying(fresh);
   expect(await audioContextCount(fresh)).toBeGreaterThanOrEqual(1);
   await fresh.close();
 
@@ -748,6 +751,7 @@ async function auditTabFocus(
 
 test('accessible naming, keyboard focus, and Space on both pages', async ({ page }) => {
   test.setTimeout(90_000);
+  await installStatusHistory(page);
 
   await page.goto('/', { waitUntil: 'networkidle' });
   await waitForFonts(page);
@@ -775,7 +779,7 @@ test('accessible naming, keyboard focus, and Space on both pages', async ({ page
     document.body.focus();
   });
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('landing-status')).toHaveText(/^Playing \d+ ms$/);
+  await expectPlaying(page);
   await expect(page.getByTestId('landing-status')).toHaveText('Ready', { timeout: 3000 });
 
   await page.goto('/studio/', { waitUntil: 'networkidle' });
@@ -796,7 +800,7 @@ test('accessible naming, keyboard focus, and Space on both pages', async ({ page
     document.body.focus();
   });
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('status')).toHaveText(/^Playing \d+ ms$/);
+  await expectPlaying(page);
   await expect(page.getByTestId('status')).toHaveText('Ready', { timeout: 3000 });
 });
 

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { patchFromHash } from '../src/audio/patch';
+import { expectPlaying, expectReady, installStatusHistory } from './status-history';
 
 test.setTimeout(60_000);
 
@@ -58,6 +59,7 @@ test('prewarm creates one AudioContext on pointerdown without scheduling audio',
     };
   });
 
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   const counts = async () =>
@@ -80,20 +82,16 @@ test('prewarm creates one AudioContext on pointerdown without scheduling audio',
   expect(current.oscCount).toBe(0);
 
   await page.getByTestId('play-trigger').click();
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
+  await expectPlaying(page);
   current = await counts();
   expect(current.oscCount).toBeGreaterThanOrEqual(1);
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toBe('Ready');
+  await expectReady(page);
 
   await page.getByTestId('play-trigger').click();
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
+  await expectPlaying(page);
   current = await counts();
   expect(current.ctxCount).toBe(1);
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toBe('Ready');
+  await expectReady(page);
   expect(errors).toEqual([]);
 });
 
@@ -162,6 +160,7 @@ test('hash writer throttles rapid slider edits, flushes on change and Copy link'
 
 test('prefs persist monitor mute, volume, and Space preference across reloads', async ({ page }) => {
   const errors = collectErrors(page);
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
 
   const mute = page.getByTestId('preview-mute');
@@ -216,10 +215,8 @@ test('prefs persist monitor mute, volume, and Space preference across reloads', 
   await expect(page.getByTestId('status')).not.toContainText('Playing');
 
   await page.getByTestId('play-trigger').click();
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toBe('Ready');
+  await expectPlaying(page);
+  await expectReady(page);
 
   await page.getByTestId('space-toggle').check();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('tock.prefs.v1') ?? '{}'));
@@ -238,9 +235,7 @@ test('prefs persist monitor mute, volume, and Space preference across reloads', 
     return event.defaultPrevented;
   });
   expect(enabledDefaultPrevented).toBe(true);
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
+  await expectPlaying(page);
   expect(errors).toEqual([]);
 });
 
@@ -248,6 +243,7 @@ test('sticky transport appears on mobile scroll, clears desktop, and avoids cove
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   const transport = page.getByTestId('sticky-transport');
   await expect(transport).toBeHidden();
@@ -258,10 +254,8 @@ test('sticky transport appears on mobile scroll, clears desktop, and avoids cove
   await expect(page.getByTestId('sticky-patch-name')).toHaveText('Soft Tap');
 
   await page.getByTestId('sticky-play').click();
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toBe('Ready');
+  await expectPlaying(page);
+  await expectReady(page);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByTestId('control-freq').scrollIntoViewIfNeeded();
@@ -699,6 +693,7 @@ test('export tabs render each format and copy the selected text', async ({ page,
 });
 
 test('shortcuts dialog and keyboard shortcuts respect focus and modal state', async ({ page }) => {
+  await installStatusHistory(page);
   await page.goto('/studio/', { waitUntil: 'networkidle' });
   const dialog = page.getByTestId('shortcuts-dialog');
   const shortcutsButton = page.getByTestId('shortcuts-button');
@@ -719,10 +714,8 @@ test('shortcuts dialog and keyboard shortcuts respect focus and modal state', as
   await page.keyboard.press('2');
   await expect(page.getByTestId('patch-name')).toHaveText('Mechanical Click');
   await expect(page.getByTestId('control-freq')).toHaveValue('1800');
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toMatch(
-    /^Playing \d+ ms$/,
-  );
-  await expect.poll(async () => ((await page.getByTestId('status').textContent()) ?? '').trim()).toBe('Ready');
+  await expectPlaying(page);
+  await expectReady(page);
 
   await blurActive(page);
   const nameBeforeMutate = ((await page.getByTestId('patch-name').textContent()) ?? '').trim();
