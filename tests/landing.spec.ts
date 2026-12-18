@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const STATION_ORDER = ['arrival', 'tap', 'switch', 'chime', 'thud', 'export'] as const;
@@ -94,6 +94,32 @@ async function scrollToStation(page: Page, id: StationId, frac = 0.5): Promise<v
     window.scrollTo(0, top + total * progress);
   }, p);
   await expect(page.getByTestId(`landing-station-${id}`)).toHaveAttribute('data-active', 'true');
+}
+
+async function clickInPlace(page: Page, locator: Locator, label = 'control'): Promise<void> {
+  await expect(locator).toBeVisible();
+  await expect(locator).toBeEnabled();
+  const box = await locator.boundingBox();
+  expect(box, `${label} has a bounding box`).not.toBeNull();
+  if (!box) {
+    return;
+  }
+  const viewport = page.viewportSize();
+  expect(viewport, 'viewport size is available').not.toBeNull();
+  if (!viewport) {
+    return;
+  }
+  expect(box.x, `${label} left`).toBeGreaterThanOrEqual(0);
+  expect(box.y, `${label} top`).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, `${label} right`).toBeLessThanOrEqual(viewport.width);
+  expect(box.y + box.height, `${label} bottom`).toBeLessThanOrEqual(viewport.height);
+  const centerX = box.x + box.width / 2;
+  const centerY = box.y + box.height / 2;
+  expect(centerX, `${label} center x`).toBeGreaterThanOrEqual(0);
+  expect(centerX, `${label} center x`).toBeLessThanOrEqual(viewport.width);
+  expect(centerY, `${label} center y`).toBeGreaterThanOrEqual(0);
+  expect(centerY, `${label} center y`).toBeLessThanOrEqual(viewport.height);
+  await page.mouse.click(centerX, centerY);
 }
 
 async function statusText(page: Page): Promise<string> {
@@ -237,7 +263,8 @@ test('trigger click and Space on the body play the active patch', async ({ page,
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(await audioContextCount(page)).toBe(0);
 
-  await page.getByTestId('landing-trigger').click();
+  await scrollToStation(page, 'arrival');
+  await clickInPlace(page, page.getByTestId('landing-trigger'), 'landing-trigger');
   await expectPlaying(page);
   await expectReady(page);
   expect(await audioContextCount(page)).toBeGreaterThanOrEqual(1);
@@ -277,7 +304,7 @@ test('switch station toggle flips state, plays, and survives scroll round trips'
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(toggle).toContainText('Off');
 
-  await toggle.click();
+  await clickInPlace(page, toggle, 'landing-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(toggle).toContainText('On');
   await expectPlaying(page);
@@ -289,7 +316,7 @@ test('switch station toggle flips state, plays, and survives scroll round trips'
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('landing-patch-name')).toHaveText('Toggle On');
 
-  await toggle.click();
+  await clickInPlace(page, toggle, 'landing-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(toggle).toContainText('Off');
 
@@ -365,13 +392,13 @@ test('reduced motion loads, reaches every station, and keeps controls working', 
     await expect(page.getByTestId('landing-status')).toHaveText('Ready');
   }
 
-  await page.getByTestId('landing-trigger').click();
+  await clickInPlace(page, page.getByTestId('landing-trigger'), 'landing-trigger');
   await expectPlaying(page);
   await expectReady(page);
 
   await scrollToStation(page, 'switch');
   const toggle = page.getByTestId('landing-toggle');
-  await toggle.click();
+  await clickInPlace(page, toggle, 'landing-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(toggle).toContainText('On');
   await expectPlaying(page);
@@ -405,7 +432,7 @@ test('export deck downloads a valid WAV and restores the button', async ({ page,
   expect(nonEmptyLines.length).toBeLessThanOrEqual(22);
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByTestId('landing-download-wav').click();
+  await clickInPlace(page, page.getByTestId('landing-download-wav'), 'landing-download-wav');
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^tock-error-thud-\d+ms\.wav$/);
 
@@ -433,7 +460,7 @@ test('copy TypeScript writes the real snippet and shows Copied then restores', a
 
   const snippetText = ((await page.getByTestId('landing-snippet').textContent()) ?? '').trim();
   const copyBtn = page.getByTestId('landing-copy-snippet');
-  await copyBtn.click();
+  await clickInPlace(page, copyBtn, 'landing-copy-snippet');
 
   await expect(copyBtn).toHaveText('Copied');
   const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
@@ -450,7 +477,11 @@ test('final Open the studio link navigates to the studio', async ({ page, baseUR
   await page.goto('/', { waitUntil: 'networkidle' });
   await scrollToStation(page, 'export');
 
-  await page.getByTestId('landing-open-studio-final').click();
+  await clickInPlace(
+    page,
+    page.getByTestId('landing-open-studio-final'),
+    'landing-open-studio-final',
+  );
   await expect(page).toHaveURL(/\/studio\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tock');
