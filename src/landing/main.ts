@@ -2,7 +2,6 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import './vendor/scrollcraft.css';
 import '../styles/landing.css';
-import './vendor/scrollcraft.js';
 
 import { TockEngine, renderPatch } from '../audio/engine';
 import { DEFAULT_PATCH, getStarter } from '../audio/presets';
@@ -11,6 +10,7 @@ import { generateTsSnippet } from '../audio/snippet';
 import { ScopeView } from '../studio/scope';
 import { copyText } from '../shared/clipboard';
 import { byTestId, clamp } from '../shared/dom';
+import { loadPrefs } from '../shared/prefs';
 
 interface StationDef {
   id: string;
@@ -37,6 +37,8 @@ const LAST_STATION = STATIONS[STATIONS.length - 1] ?? {
   end: 1,
 };
 
+const DEFAULT_HINT = 'Not a video. This is the real bench. Scroll to retune, press Space to play.';
+const SPACE_OFF_HINT = 'Space shortcut is off. Use Play to hear the patch.';
 const PLAY_ERROR_TEXT =
   'Could not play this patch. Check that this browser allows audio, then try again.';
 const EXPORT_DEFAULT_TEXT = '44.1 kHz mono WAV, trimmed to the audible tail.';
@@ -54,6 +56,8 @@ const stage: HTMLElement = stageEl;
 const act = byTestId('landing-act');
 const canvas = byTestId<HTMLCanvasElement>('landing-scope');
 const trigger = byTestId<HTMLButtonElement>('landing-trigger');
+const heroBtn = byTestId<HTMLButtonElement>('landing-hero-play');
+const hintEl = document.querySelector<HTMLElement>('.landing-hint');
 const statusEl = byTestId('landing-status');
 const stationLabel = byTestId('landing-station-label');
 const patchName = byTestId('landing-patch-name');
@@ -75,6 +79,11 @@ const progress = byTestId('landing-progress');
 const progressSpans = Array.from(progress.querySelectorAll<HTMLElement>('span'));
 const stationArticles = Array.from(document.querySelectorAll<HTMLElement>('.landing-station'));
 
+const spacePlays = loadPrefs().prefs.spacePlays;
+if (hintEl) {
+  hintEl.textContent = spacePlays ? DEFAULT_HINT : SPACE_OFF_HINT;
+}
+
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
 
@@ -82,11 +91,13 @@ const engine = new TockEngine();
 const scope = new ScopeView(canvas, { reducedMotion: motionQuery.matches });
 scope.attachEngine(engine);
 
-let activePatch: TockPatch = clampPatch(getStarter('soft-tap')?.patch ?? DEFAULT_PATCH);
+const softTapPatch = clampPatch(getStarter('soft-tap')?.patch ?? DEFAULT_PATCH);
+let activePatch: TockPatch = softTapPatch;
 let currentStationId: string | null = null;
 let syncRaf = 0;
 let pointerRaf = 0;
 let playTimer = 0;
+let heroTimer = 0;
 let copyTimer = 0;
 let downloadBusy = false;
 const revokeTimers: number[] = [];
@@ -196,11 +207,49 @@ async function playActive(): Promise<void> {
   }, Math.round(patch.lengthMs) + 100);
 }
 
+async function playSoftTap(): Promise<void> {
+  if (playTimer !== 0) {
+    clearTimeout(playTimer);
+    playTimer = 0;
+  }
+  engine.prime();
+  if (heroTimer !== 0) {
+    clearTimeout(heroTimer);
+  }
+  heroBtn.classList.add('is-playing');
+  heroTimer = window.setTimeout(() => {
+    heroTimer = 0;
+    heroBtn.classList.remove('is-playing');
+  }, Math.round(softTapPatch.lengthMs) + 100);
+  try {
+    await engine.play(softTapPatch);
+  } catch {
+    setStatus(PLAY_ERROR_TEXT, 'error');
+    return;
+  }
+  scope.pulse();
+  const playingText = `Playing ${Math.round(softTapPatch.lengthMs)} ms`;
+  setStatus(playingText, 'ok');
+  playTimer = window.setTimeout(() => {
+    playTimer = 0;
+    if (statusEl.textContent === playingText) {
+      setStatus(READY_TEXT, 'neutral');
+    }
+  }, Math.round(softTapPatch.lengthMs) + 100);
+}
+
+function onHeroClick(): void {
+  void playSoftTap();
+}
+
 function onTriggerClick(): void {
   void playActive();
 }
 
 function onKeyDown(event: KeyboardEvent): void {
+  if (!spacePlays) {
+    return;
+  }
   if (event.key !== ' ' && event.code !== 'Space') {
     return;
   }
@@ -339,7 +388,56 @@ async function onCopyClick(): Promise<void> {
   }, 1600);
 }
 
+let scrollCraftRequested = false;
+let idleHandle: number | null = null;
+let idleTimer: number | null = null;
+
+function mountScrollCraft(): void {
+  if (scrollCraftRequested) {
+    return;
+  }
+  scrollCraftRequested = true;
+  void import('./vendor/scrollcraft.js')
+    .then(() => {
+      try {
+        window.ScrollCraft?.mount(document.body);
+      } catch {
+        // Keep the page-local bench working if the engine cannot mount.
+      }
+    })
+    .catch(() => undefined);
+}
+
+function onFirstGesture(): void {
+  mountScrollCraft();
+}
+
+function onPrewarmPointerDown(event: PointerEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  if (
+    target.closest(
+      '[data-testid="landing-hero-play"],[data-testid="landing-trigger"],[data-testid="landing-toggle"]',
+    )
+  ) {
+    engine.prime();
+  }
+}
+
 function onPageHide(): void {
+  if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
+    window.cancelIdleCallback(idleHandle);
+    idleHandle = null;
+  }
+  if (idleTimer !== null) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  window.removeEventListener('pointerdown', onFirstGesture, { capture: true });
+  window.removeEventListener('keydown', onFirstGesture, { capture: true });
+  document.removeEventListener('pointerdown', onPrewarmPointerDown, { capture: true });
   if (syncRaf !== 0) {
     cancelAnimationFrame(syncRaf);
     syncRaf = 0;
@@ -352,6 +450,11 @@ function onPageHide(): void {
     clearTimeout(playTimer);
     playTimer = 0;
   }
+  if (heroTimer !== 0) {
+    clearTimeout(heroTimer);
+    heroTimer = 0;
+  }
+  heroBtn.classList.remove('is-playing');
   if (copyTimer !== 0) {
     clearTimeout(copyTimer);
     copyTimer = 0;
@@ -364,6 +467,7 @@ function onPageHide(): void {
   engine.dispose();
 }
 
+heroBtn.addEventListener('click', onHeroClick);
 trigger.addEventListener('click', onTriggerClick);
 toggle.addEventListener('click', onToggleClick);
 downloadBtn.addEventListener('click', () => {
@@ -378,9 +482,23 @@ window.addEventListener('resize', scheduleSync, { passive: true });
 window.addEventListener('pagehide', onPageHide);
 stage.addEventListener('pointermove', onPointerMove);
 stage.addEventListener('pointerleave', onPointerLeave);
+document.addEventListener('pointerdown', onPrewarmPointerDown, { capture: true, passive: true });
+window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true, once: true });
+window.addEventListener('keydown', onFirstGesture, { capture: true, once: true });
 
-if (typeof window.ScrollCraft?.mount === 'function') {
-  window.ScrollCraft.mount(document.body);
+if (typeof window.requestIdleCallback === 'function') {
+  idleHandle = window.requestIdleCallback(
+    () => {
+      idleHandle = null;
+      mountScrollCraft();
+    },
+    { timeout: 2500 },
+  );
+} else {
+  idleTimer = window.setTimeout(() => {
+    idleTimer = null;
+    mountScrollCraft();
+  }, 1200);
 }
 
 setStatus(READY_TEXT, 'neutral');

@@ -5,14 +5,16 @@ import { join } from 'node:path';
 const entries = [
   {
     path: '/',
-    heading: /Tock/i,
-    linkName: /open studio/i,
+    heading: /UI sounds/i,
+    linkName: /open the studio/i,
+    linkTestId: 'landing-open-studio',
     fontPrefix: './fonts/',
   },
   {
     path: '/studio/',
     heading: /Tock/i,
     linkName: /back/i,
+    linkTestId: '',
     fontPrefix: '../fonts/',
   },
 ];
@@ -45,7 +47,11 @@ for (const entry of entries) {
     await expect(heading).toBeVisible();
     await expect(heading).toContainText(entry.heading);
 
-    await expect(page.getByRole('link', { name: entry.linkName })).toBeVisible();
+    if (entry.linkTestId) {
+      await expect(page.getByTestId(entry.linkTestId)).toBeVisible();
+    } else {
+      await expect(page.getByRole('link', { name: entry.linkName })).toBeVisible();
+    }
 
     const fontsLoaded = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -66,7 +72,7 @@ for (const entry of entries) {
 
 test('the landing and studio pages link to each other', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /open studio/i }).click();
+  await page.getByTestId('landing-open-studio').click();
   await expect(page).toHaveURL(/\/studio\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 

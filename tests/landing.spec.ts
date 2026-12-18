@@ -138,10 +138,13 @@ test('landing loads quiet: one h1, no audio context before gesture, scroll never
   await installAudioContextCounter(page);
   await page.goto('/', { waitUntil: 'networkidle' });
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tock');
+  const h1 = page.getByRole('heading', { level: 1 });
+  await expect(h1).toHaveCount(1);
+  await expect(h1).toContainText('UI sounds');
+  await expect(h1).toContainText('shaped on the bench');
+  await expect(page.getByTestId('landing-open-studio')).toBeInViewport();
+  await expect(page.getByTestId('landing-hero-play')).toBeInViewport();
   await expect(page.getByTestId('landing-trigger')).toBeVisible();
-  await expect(page.getByTestId('landing-open-studio')).toBeVisible();
   await expect(page.getByTestId('landing-status')).toHaveText('Ready');
   await expect(page.getByTestId('landing-patch-name')).toHaveText('Soft Tap');
   await expect(page.getByTestId('landing-station-arrival')).toHaveAttribute('data-active', 'true');
@@ -322,13 +325,17 @@ for (const viewport of [
       expect(box.y + box.height, `${testId} bottom`).toBeLessThanOrEqual(viewport.height + 2);
     };
 
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await overflowAt()).toBeLessThanOrEqual(1);
+    await checkInViewport('landing-open-studio');
+    await checkInViewport('landing-hero-play');
+
     for (const id of ['arrival', 'thud', 'export'] as const) {
       await scrollToStation(page, id);
       expect(await overflowAt()).toBeLessThanOrEqual(1);
       await checkInViewport('landing-trigger');
       await checkInViewport('landing-scope');
       await checkInViewport(`landing-station-${id}`);
-      await checkInViewport('landing-open-studio');
       if (id === 'export') {
         await checkInViewport('landing-download-wav');
         await checkInViewport('landing-copy-snippet');
@@ -538,9 +545,14 @@ test('pointer light follows the pointer on fine pointer desktop only', async ({
   const { errors } = collectIssues(page, baseURL);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'networkidle' });
+  await scrollToStation(page, 'arrival');
+  const stageBox = await page.locator('[data-sc-stage]').boundingBox();
+  expect(stageBox).not.toBeNull();
+  const stageCenterX = (stageBox?.x ?? 0) + (stageBox?.width ?? 0) / 2;
+  const stageCenterY = (stageBox?.y ?? 0) + (stageBox?.height ?? 0) / 2;
 
-  await page.mouse.move(700, 360);
-  await page.mouse.move(820, 420);
+  await page.mouse.move(stageCenterX - 120, stageCenterY - 60);
+  await page.mouse.move(stageCenterX + 20, stageCenterY);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -567,8 +579,9 @@ test('pointer light follows the pointer on fine pointer desktop only', async ({
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.mouse.move(500, 300);
-  await page.mouse.move(700, 420);
+  await scrollToStation(page, 'arrival');
+  await page.mouse.move(stageCenterX - 120, stageCenterY - 60);
+  await page.mouse.move(stageCenterX + 20, stageCenterY);
   await page.waitForTimeout(150);
   const reducedLight = await page.evaluate(() => ({
     x: getComputedStyle(document.querySelector<HTMLElement>('[data-sc-stage]') ?? document.body)

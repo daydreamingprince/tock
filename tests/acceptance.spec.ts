@@ -426,6 +426,8 @@ test('200% zoom equivalent at 720x450 keeps controls reachable without horizonta
   let overflow = await landingOverflow(page);
   expect(overflow.doc, 'landing 200% document overflow').toBeLessThanOrEqual(1);
   expect(overflow.body, 'landing 200% body overflow').toBeLessThanOrEqual(1);
+  await scrollLandingTo(page, 0);
+  await expect(page.getByTestId('landing-station-arrival')).toHaveAttribute('data-active', 'true');
   await boxInsideViewport(page, 'landing-trigger', viewport);
   await boxInsideViewport(page, 'landing-station-arrival', viewport);
   await expect(page.getByTestId('landing-station-arrival')).toHaveAttribute('data-active', 'true');
@@ -833,17 +835,25 @@ test('public-file hygiene keeps AI files ignored and shipped copy clean', () => 
 
   const distHtmlFiles = ['dist/index.html', 'dist/studio/index.html'];
   const distAssets = [...findFiles('dist/assets', '.css'), ...findFiles('dist/assets', '.js')];
+  const allowedDestinations =
+    /^https:\/\/(?:github\.com\/daydreamingprince\/tock(?:\/|$)|daydreamingprince\.github\.io\/tock(?:\/|$))/;
   for (const file of [...distHtmlFiles, ...distAssets]) {
     const content = readFileSync(join(process.cwd(), file), 'utf8');
     const urls = (content.match(/https?:\/\/[^\s"'<>)]+/g) ?? []).filter(
-      (url) => !url.startsWith('http://www.w3.org/'),
+      (url) => !url.startsWith('http://www.w3.org/') && !allowedDestinations.test(url),
     );
-    expect(urls, `${file} contains an external runtime URL`).toEqual([]);
+    expect(urls, `${file} contains an unexpected external URL`).toEqual([]);
   }
   for (const file of [...distHtmlFiles, ...findFiles('dist/assets', '.css')]) {
     const content = readFileSync(join(process.cwd(), file), 'utf8');
-    expect(content, `${file} references an external URL`).not.toMatch(
-      /(?:src|href|action|url\()\s*=?\s*["']?\s*(?:https?:)?\/\//i,
+    expect(content, `${file} loads an external script, image, or stylesheet`).not.toMatch(
+      /<(?:script|img|iframe|source|video|audio)[^>]+(?:src|href)\s*=\s*["']\s*(?:https?:)?\/\//i,
+    );
+    expect(content, `${file} loads an external preload or stylesheet`).not.toMatch(
+      /<link[^>]+rel\s*=\s*["'](?:stylesheet|preload|preconnect|modulepreload)["'][^>]+href\s*=\s*["']\s*(?:https?:)?\/\//i,
+    );
+    expect(content, `${file} references an external CSS url`).not.toMatch(
+      /url\(\s*["']?\s*(?:https?:)?\/\//i,
     );
   }
 });
