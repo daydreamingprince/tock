@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tock: UI micro-sound studio</title>
+    <meta
+      name="description"
+      content="Design a short interface sound from scratch, test it on real controls, and take it with you as a tiny WAV or pasteable TypeScript. No samples, no accounts, no runtime dependencies."
+    />
+    <meta name="theme-color" content="#EDEAE3" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tock" />
+    <meta property="og:title" content="Tock: UI micro-sound studio" />
+    <meta
+      property="og:description"
+      content="Design a short interface sound from scratch, test it on real controls, and take it with you as a tiny WAV or pasteable TypeScript."
+    />
+    <meta property="og:url" content="https://daydreamingprince.github.io/tock/" />
+    <meta
+      property="og:image"
+      content="https://daydreamingprince.github.io/tock/social-preview.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tock: UI micro-sound studio" />
+    <meta
+      name="twitter:description"
+      content="Design a short interface sound from scratch, test it on real controls, and take it with you as a tiny WAV or pasteable TypeScript."
+    />
+    <meta
+      name="twitter:image"
+      content="https://daydreamingprince.github.io/tock/social-preview.png"
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="./fonts/instrument-sans-latin-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./fonts/fragment-mono-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="speculationrules">
+      {
+        "prefetch": [
+          {
+            "where": { "selector_matches": "a[data-open-studio]" },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="lp-header">
+      <a class="lp-brand" href="./">
+        <span class="landing-mark" aria-hidden="true"></span>
+        <span class="lp-brand-text">Tock</span>
+      </a>
+      <span class="lp-chip mono">v0.2</span>
+      <nav class="lp-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="./studio/">Studio</a>
+        <a href="https://github.com/daydreamingprince/tock" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <a class="lp-header-cta" href="./studio/">Open studio</a>
+    </header>
+
+    <main class="landing">
+      <section class="lp-hero" aria-labelledby="lp-hero-title">
+        <h1 class="lp-hero-title" id="lp-hero-title">
+          UI sounds,<br /><mark class="lp-mark">shaped</mark> on the bench.
+        </h1>
+        <p class="lp-hero-sub">
+          Design a short interface sound from scratch, test it on real controls, and take it with
+          you as a tiny WAV or pasteable TypeScript. No samples, no accounts, no runtime
+          dependencies.
+        </p>
+        <div class="lp-hero-actions">
+          <a
+            class="lp-btn lp-btn-primary"
+            data-testid="landing-open-studio"
+            data-open-studio
+            href="./studio/"
+            >Open the studio</a
+          >
+          <button
+            class="lp-btn lp-btn-secondary"
+            data-testid="landing-hero-play"
+            type="button"
+          >
+            Hear Soft Tap
+            <kbd class="lp-key">Space</kbd>
+          </button>
+        </div>
+        <p class="lp-hero-meta">
+          <span class="lp-meta-item">Zero audio files</span>
+          <span class="lp-meta-item">· Zero runtime dependencies</span>
+          <span class="lp-meta-item">· MIT</span>
+        </p>
+      </section>
+
+      <section
+        class="landing-act"
+        id="bench"
+        data-sc-act="pin"
+        data-sc-span="8"
+        data-testid="landing-act"
+        aria-label="Live sound bench"
+      >
+        <div class="landing-stage" data-sc-stage data-station="arrival">
+          <div class="landing-window">
+            <header class="landing-chrome">
+              <div class="landing-bench-id">
+                <span class="landing-mark landing-mark-small" aria-hidden="true"></span>
+                <h2 class="landing-bench-heading">Live bench</h2>
+              </div>
+              <div class="landing-patch">
+                <span class="landing-chrome-label mono">Patch</span>
+                <output class="landing-patch-name" data-testid="landing-patch-name">Soft Tap</output>
+              </div>
+              <p class="landing-status mono" data-testid="landing-status" role="status" aria-live="polite">Ready</p>
+              <a class="landing-open" data-testid="landing-open-studio-bench" href="./studio/">Studio</a>
+            </header>
+
+            <div class="landing-deck">
+              <section class="landing-scope-panel" aria-label="Waveform scope and trigger">
+                <div class="landing-scope-head">
+                  <span class="landing-chrome-label mono">Scope</span>
+                  <span class="landing-scope-note mono">Live envelope</span>
+                </div>
+                <div class="landing-scope-well">
+                  <canvas
+                    data-testid="landing-scope"
+                    id="landing-scope"
+                    role="img"
+                    aria-label="Waveform preview for Soft Tap"
+                  ></canvas>
+                </div>
+                <div class="landing-readouts" role="group" aria-label="Patch readouts">
+                  <span class="landing-readout mono" data-testid="landing-duration">110 ms</span>
+                  <span class="landing-readout mono" data-testid="landing-freq">420 Hz</span>
+                  <span class="landing-readout mono" data-testid="landing-drop">-7 semitones</span>
+                  <span class="landing-readout mono" data-testid="landing-cutoff">4200 Hz</span>
+                  <span class="landing-readout mono" data-testid="landing-noise">Noise 0.55</span>
+                  <span class="landing-readout mono" data-testid="landing-decay">Decay 70 ms</span>
+                </div>
+                <button
+                  type="button"
+                  class="landing-trigger"
+                  data-testid="landing-trigger"
+                  aria-keyshortcuts="Space"
+                >
+                  <span class="landing-trigger-main">
+                    <span class="landing-trigger-label">Play</span>
+                    <kbd class="landing-trigger-key">Space</kbd>
+                  </span>
+                  <span class="landing-trigger-note">Hear this patch</span>
+                </button>
+              </section>
+
+              <section class="landing-stations" aria-labelledby="landing-station-title">
+                <div class="landing-station-head">
+                  <span class="landing-chrome-label mono">Station</span>
+                  <h3 class="landing-station-title" id="landing-station-title">
+                    <span data-testid="landing-station-label">Arrival</span>
+                  </h3>
+                </div>
+
+                <div class="landing-station-stack">
+                  <article
+                    class="landing-station"
+                    data-station="arrival"
+                    data-testid="landing-station-arrival"
+                    data-active="true"
+                    aria-label="Arrival"
+                  >
+                    <p class="landing-station-copy">
+                      Press Play or Space to hear Soft Tap. Scroll to retune the patch, then take
+                      the WAV or TypeScript with you.
+                    </p>
+                  </article>
+
+                  <article
+                    class="landing-station"
+                    data-station="tap"
+                    data-testid="landing-station-tap"
+                    data-active="false"
+                    aria-label="Tap"
+                  >
+                    <p class="landing-station-copy">
+                      The short noise burst gives the tap its edge, and the pitch falls before the
+                      tap finishes. Noise sits at
+                      <span class="landing-inline-value mono" data-landing-tap-noise>0.55</span> with
+                      a <span class="landing-inline-value mono" data-landing-tap-decay>70 ms</span>
+                      decay.
+                    </p>
+                  </article>
+
+                  <article
+                    class="landing-station"
+                    data-station="switch"
+                    data-testid="landing-station-switch"
+                    data-active="false"
+                    aria-label="Switch"
+                  >
+                    <p class="landing-station-copy">
+                      A small pitch blip and a short release mark the flip. The patch on the bench
+                      is the sound you hear.
+                    </p>
+                    <button
+                      type="button"
+                      class="landing-switch"
+                      role="switch"
+                      aria-checked="false"
+                      data-testid="landing-toggle"
+                    >
+                      <span class="landing-switch-track" aria-hidden="true">
+                        <span class="landing-switch-thumb"></span>
+                      </span>
+                      <span class="landing-switch-label">Switch</span>
+                      <span class="landing-switch-state mono" data-landing-toggle-state>Off</span>
+                    </button>
+                  </article>
+
+                  <article
+                    class="landing-station"
+                    data-station="chime"
+                    data-testid="landing-station-chime"
+                    data-active="false"
+                    aria-label="Chime"
+                  >
+                    <p class="landing-station-copy">A warm rise for something going right.</p>
+                  </article>
+
+                  <article
+                    class="landing-station"
+                    data-station="thud"
+                    data-testid="landing-station-thud"
+                    data-active="false"
+                    aria-label="Thud"
+                  >
+                    <p class="landing-station-line">
+                      This is the one they hear when something breaks.
+                    </p>
+                    <p class="landing-station-fact">
+                      The pitch falls 14 semitones to 150 Hz with a short 90 ms noise weight behind
+                      it.
+                    </p>
+                  </article>
+
+                  <article
+                    class="landing-station"
+                    data-station="export"
+                    data-testid="landing-station-export"
+                    data-active="false"
+                    aria-label="Export"
+                  >
+                    <p class="landing-station-copy">Take this exact patch with you.</p>
+                    <div class="landing-export-controls">
+                      <button
+                        type="button"
+                        class="landing-action"
+                        data-testid="landing-download-wav"
+                      >
+                        Download .wav
+                      </button>
+                      <button
+                        type="button"
+                        class="landing-action"
+                        data-testid="landing-copy-snippet"
+                      >
+                        Copy TypeScript
+                      </button>
+                    </div>
+                    <p
+                      class="landing-export-status mono"
+                      data-testid="landing-export-status"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      44.1 kHz mono WAV, trimmed to the audible tail.
+                    </p>
+                    <pre
+                      class="landing-snippet mono"
+                      data-testid="landing-snippet"
+                      tabindex="0"
+                      aria-label="TypeScript snippet preview"
+                    ></pre>
+                    <a class="landing-cta" data-testid="landing-open-studio-final" href="./studio/">
+                      Open the studio
+                    </a>
+                  </article>
+                </div>
+              </section>
+            </div>
+
+            <footer class="landing-foot">
+              <div class="landing-progress" data-testid="landing-progress" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <p class="landing-hint mono">
+                Not a video. This is the real bench. Scroll to retune, press Space to play.
+              </p>
+            </footer>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-features" id="features" aria-labelledby="lp-features-title">
+        <h2 class="lp-section-title" id="lp-features-title">From first tap to shipped sound.</h2>
+        <p class="lp-section-sub">
+          Everything you need to shape a sound and move it into your product.
+        </p>
+        <div class="lp-feature-grid">
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path class="lp-ico-back" d="M9 15c4-5 12-5 16-1s3 11-2 13" />
+                <path class="lp-ico-back" d="M9 10v6h6" />
+                <path class="lp-ico-wave" d="M24 34v-4M29 34v-8M34 34v-5" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Undo every edit</h3>
+            <p class="lp-feature-copy">Drag, mutate, compare. Step back without losing the sound.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect class="lp-ico-track" x="8" y="15" width="28" height="14" rx="7" />
+                <circle class="lp-ico-thumb" cx="15" cy="22" r="4.5" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Test in real controls</h3>
+            <p class="lp-feature-copy">Buttons, toggles, tabs, and a toast wired to the active patch.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path class="lp-ico-bracket lp-ico-bracket-l" d="M16 12l-7 10 7 10" />
+                <path class="lp-ico-bracket lp-ico-bracket-r" d="M28 12l7 10-7 10" />
+                <path class="lp-ico-slash" d="M25 10l-6 24" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Copy real code</h3>
+            <p class="lp-feature-copy">Function, vanilla helper, or auto-wire. No imports, no runtime dependency.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect class="lp-ico-doc" x="10" y="8" width="24" height="28" rx="3" />
+                <path class="lp-ico-lines" d="M15 15h14M15 20h10M15 25h8" />
+                <rect class="lp-ico-cursor" x="29" y="27" width="6" height="8" rx="1" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Agent-ready prompt</h3>
+            <p class="lp-feature-copy">Copy a brief with the code and wiring rules for Claude Code, Codex, Cursor, or v0.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path class="lp-ico-bars" d="M8 20v4M14 15v14M20 11v22M26 16v12" />
+                <path class="lp-ico-tray" d="M13 33h18M22 30v-6M22 30l-4-4M22 30l4-4" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Tiny trimmed WAVs</h3>
+            <p class="lp-feature-copy">44.1 kHz mono 16-bit, cut to the audible tail.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect class="lp-ico-card" x="8" y="17" width="14" height="18" rx="3" />
+                <path class="lp-ico-link" d="M25 20l5-5a4 4 0 016 6l-5 5" />
+                <path class="lp-ico-link" d="M31 28l-5 5a4 4 0 01-6-6l5-5" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Share a patch by link</h3>
+            <p class="lp-feature-copy">The whole patch lives in the URL. Nothing is uploaded.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect class="lp-ico-key lp-ico-key-a" x="8" y="10" width="28" height="10" rx="3" />
+                <rect class="lp-ico-key lp-ico-key-b" x="8" y="24" width="28" height="10" rx="3" />
+                <circle class="lp-ico-dot" cx="22" cy="15" r="2" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">16 sounds in two sets</h3>
+            <p class="lp-feature-copy">Bench and Everyday, searchable by job, tag, or category.</p>
+          </article>
+
+          <article class="lp-feature">
+            <span class="lp-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect class="lp-ico-frame" x="7" y="9" width="30" height="26" rx="4" />
+                <path class="lp-ico-toolbar" d="M7 16h30" />
+                <path class="lp-ico-power" d="M22 20v4" />
+                <circle class="lp-ico-power-dot" cx="22" cy="27" r="3.5" />
+              </svg>
+            </span>
+            <h3 class="lp-feature-title">Runs in your browser</h3>
+            <p class="lp-feature-copy">No backend, no accounts, no samples. MIT licensed.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="lp-close" id="open" aria-labelledby="lp-close-title">
+        <h2 class="lp-section-title" id="lp-close-title">Make the next click sound like yours.</h2>
+        <p class="lp-close-line">Shape it, hear it in context, and take the code with you.</p>
+        <div class="lp-close-actions">
+          <a
+            class="lp-btn lp-btn-primary"
+            data-testid="landing-close-studio"
+            data-open-studio
+            href="./studio/"
+            >Open the studio</a
+          >
+          <a
+            class="lp-btn lp-btn-secondary"
+            href="https://github.com/daydreamingprince/tock"
+            rel="noopener noreferrer"
+          >
+            <svg class="lp-star" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M10 2.5l2.3 4.9 5.2.7-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L2.5 8.1l5.2-.7L10 2.5z" />
+            </svg>
+            Star on GitHub
+          </a>
+        </div>
+        <p class="lp-hero-meta">
+          MIT licensed · Zero runtime dependencies · Works offline after load
+        </p>
+      </section>
+    </main>
+
+    <footer class="lp-footer">
+      <nav class="lp-footer-links" aria-label="Footer">
+        <a href="./studio/">Studio</a>
+        <a href="https://github.com/daydreamingprince/tock" rel="noopener noreferrer">GitHub</a>
+        <a
+          href="https://github.com/daydreamingprince/tock/blob/main/LICENSE"
+          rel="noopener noreferrer"
+          >License</a
+        >
+        <a
+          href="https://github.com/daydreamingprince/tock/blob/main/public/THIRD_PARTY_NOTICES.md"
+          rel="noopener noreferrer"
+          >Notices</a
+        >
+      </nav>
+      <div class="lp-footer-mark" aria-hidden="true">Tock</div>
+    </footer>
+
+    <script type="module" src="./src/landing/main.ts"></script>
+  </body>
+</html>

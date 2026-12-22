@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+*.local
+.DS_Store
+
+# Local test and browser artifacts
+playwright-report/
+test-results/
+coverage/
+*.log
+
+# AI-only working files: never published
+.ai/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.scrollcraft.json
+scrollcraft/
+.agents/
+.codex/
+.opencode/
+.pi/
+docs/superpowers/

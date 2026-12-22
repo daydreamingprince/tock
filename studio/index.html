@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="The Tock studio is a compact browser bench for shaping, testing, and exporting UI micro-sounds."
+    />
+    <title>Tock studio</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="../fonts/instrument-sans-latin-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../fonts/fragment-mono-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body class="studio">
+    <a class="skip-link" href="#synth">Skip to synth controls</a>
+
+    <header class="bench-bar" aria-label="Instrument bar">
+      <div class="bench-bar__identity">
+        <h1 class="wordmark">
+          <a class="wordmark__link" href="../" aria-label="Tock home">
+            <span class="wordmark__mark" aria-hidden="true"></span>
+            <span class="wordmark__text">Tock</span>
+          </a>
+        </h1>
+        <span class="bench-bar__divider" aria-hidden="true"></span>
+        <span class="mono bench-bar__eyebrow">Studio</span>
+      </div>
+
+      <div class="bench-bar__patch">
+        <span class="mono label">Patch</span>
+        <output class="bench-bar__patch-name" data-testid="patch-name" id="patch-name">Soft Tap</output>
+        <span class="bench-bar__save-state" id="save-state">Saved locally</span>
+      </div>
+
+      <div class="bench-bar__actions">
+        <p
+          class="bench-bar__status"
+          data-testid="status"
+          id="status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          Ready
+        </p>
+        <button type="button" class="btn btn--quiet" data-testid="copy-link" aria-describedby="status">
+          Copy link
+        </button>
+        <a class="btn btn--ghost" href="../">Back to Tock</a>
+      </div>
+    </header>
+
+    <div class="studio-transport" data-testid="sticky-transport" hidden>
+      <span class="studio-transport__name" data-testid="sticky-patch-name">Soft Tap</span>
+      <button
+        type="button"
+        class="btn btn--primary"
+        data-testid="sticky-play"
+        aria-keyshortcuts="Space"
+        aria-label="Play"
+      >
+        Play
+      </button>
+    </div>
+
+    <main class="bench" id="main">
+      <section class="bench__scope panel" aria-labelledby="scope-heading">
+        <div class="panel__head">
+          <div>
+            <p class="mono label">Signal</p>
+            <h2 id="scope-heading">Patch scope</h2>
+          </div>
+          <dl class="scope-readouts">
+            <div class="scope-readouts__item">
+              <dt class="mono label">Length</dt>
+              <dd><output id="scope-duration" class="mono">110 ms</output></dd>
+            </div>
+            <div class="scope-readouts__item">
+              <dt class="mono label">Peak</dt>
+              <dd><output id="scope-peak" class="mono">- dBFS</output></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="scope-well">
+          <canvas
+            class="scope-canvas"
+            data-testid="scope-canvas"
+            id="scope-canvas"
+            role="img"
+            aria-label="Envelope preview for Soft Tap, 110 milliseconds"
+          ></canvas>
+        </div>
+
+        <div class="trigger-bar">
+          <button type="button" class="trigger" data-testid="play-trigger" aria-keyshortcuts="Space">
+            <span class="trigger__glyph" aria-hidden="true"></span>
+            <span class="trigger__label">Play</span>
+            <kbd class="trigger__hint">Space</kbd>
+          </button>
+          <p class="trigger-bar__note">
+            Plays the current patch. Sound starts only when you press Play or Space.
+          </p>
+        </div>
+
+        <div class="monitor-row" aria-label="Preview monitor">
+          <button
+            type="button"
+            class="btn btn--quiet"
+            data-testid="preview-mute"
+            aria-pressed="false"
+          >
+            Mute
+          </button>
+          <div class="monitor-row__volume">
+            <label class="mono label" for="preview-volume">Preview volume</label>
+            <input
+              type="range"
+              id="preview-volume"
+              data-testid="preview-volume"
+              min="0"
+              max="1"
+              step="0.05"
+              value="1"
+            />
+            <output id="preview-volume-value" for="preview-volume" class="mono">100%</output>
+          </div>
+          <label class="monitor-row__space" for="space-toggle">
+            <input type="checkbox" id="space-toggle" data-testid="space-toggle" checked />
+            Space plays
+          </label>
+          <p class="helper monitor-row__help">
+            Monitor volume affects live preview only. Exports keep their level.
+          </p>
+        </div>
+      </section>
+
+      <section class="bench__presets panel" aria-labelledby="presets-heading">
+        <div class="panel__head">
+          <div>
+            <p class="mono label">Bench library</p>
+            <h2 id="presets-heading">Presets</h2>
+          </div>
+        </div>
+
+        <div class="preset-active" data-testid="preset-active-info">
+          <p class="preset-active__blurb" data-testid="preset-active-blurb">
+            A soft wood and paper tap for small confirmations.
+          </p>
+          <p class="helper preset-active__use" data-testid="preset-use-when">
+            Use for small confirmations and gentle taps.
+          </p>
+        </div>
+
+        <div class="library-controls">
+          <div class="field library-controls__search">
+            <label class="mono label" for="preset-search">Search presets</label>
+            <input
+              type="search"
+              id="preset-search"
+              data-testid="preset-search"
+              placeholder="Search presets…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="field">
+            <label class="mono label" for="preset-set-filter">Set</label>
+            <select id="preset-set-filter" data-testid="preset-set-filter">
+              <option value="all" selected>All sets</option>
+              <option value="bench">Bench</option>
+              <option value="everyday">Everyday</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="mono label" for="preset-category-filter">Category</label>
+            <select id="preset-category-filter" data-testid="preset-category-filter">
+              <option value="all" selected>All categories</option>
+              <option value="feedback">Feedback</option>
+              <option value="toggle">Toggle</option>
+              <option value="outcome">Outcome</option>
+              <option value="alert">Alert</option>
+              <option value="navigation">Navigation</option>
+              <option value="input">Input</option>
+            </select>
+          </div>
+          <p
+            class="helper library-count"
+            data-testid="preset-count"
+            id="preset-count"
+            role="status"
+            aria-live="polite"
+          >
+            16 presets
+          </p>
+        </div>
+
+        <div class="preset-empty" data-testid="preset-empty" id="preset-empty" hidden>
+          <p>No presets match those filters.</p>
+          <button
+            type="button"
+            class="btn btn--quiet"
+            data-testid="preset-clear-filters"
+          >
+            Clear filters
+          </button>
+        </div>
+
+        <div class="preset-group">
+          <h3 class="preset-group__title">Starter presets</h3>
+          <p class="helper">Sixteen starting points in two sets. They cannot be deleted.</p>
+          <ul class="preset-list" id="starter-presets" aria-label="Starter presets"></ul>
+        </div>
+
+        <div class="preset-group">
+          <h3 class="preset-group__title">Saved presets</h3>
+          <p class="helper" id="saved-empty">No saved presets yet. Name a patch below to keep it on this device.</p>
+          <ul class="preset-list" id="saved-presets" aria-label="Saved presets"></ul>
+        </div>
+
+        <form class="save-form" id="save-form" novalidate>
+          <h3 class="preset-group__title" id="save-heading">Save preset</h3>
+          <div class="field">
+            <label class="mono label" for="save-name">Preset name</label>
+            <input
+              type="text"
+              id="save-name"
+              name="presetName"
+              data-testid="save-name"
+              maxlength="40"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Name this patch"
+              aria-describedby="save-help save-error"
+              aria-invalid="false"
+            />
+          </div>
+          <p class="helper" id="save-help">Up to 24 saved presets. Names are trimmed and fit 40 characters.</p>
+          <p class="field-error" id="save-error" hidden></p>
+          <button type="submit" class="btn btn--primary" data-testid="save-preset">Save</button>
+        </form>
+      </section>
+
+      <section class="bench__synth panel" id="synth" aria-labelledby="synth-heading">
+        <div class="panel__head">
+          <div>
+            <p class="mono label">Synthesis</p>
+            <h2 id="synth-heading">Patch controls</h2>
+          </div>
+          <div class="synth-toolbar">
+            <div class="synth-toolbar__buttons">
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="undo"
+                disabled
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="redo"
+                disabled
+              >
+                Redo
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="revert"
+                disabled
+              >
+                Revert to preset
+              </button>
+              <button type="button" class="btn btn--quiet" data-testid="compare-set">
+                Set B
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="compare-toggle"
+                disabled
+              >
+                A/B
+              </button>
+              <output class="mono compare-state" data-testid="compare-state" id="compare-state">
+                No B
+              </output>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="shortcuts-button"
+                aria-haspopup="dialog"
+              >
+                Shortcuts
+              </button>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-testid="mutate"
+                aria-describedby="mutate-help"
+              >
+                Mutate
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="helper synth-toolbar__help" id="mutate-help">
+          Mutate builds a nearby variation in safe UI ranges. It updates the patch and link but does not play until you press Play.
+        </p>
+
+        <div class="synth-grid">
+          <fieldset class="synth-section synth-section--source">
+            <legend class="mono label">Source</legend>
+            <div class="control control--segmented">
+              <span class="mono label" id="wave-label">Waveform</span>
+              <div
+                class="segmented"
+                role="radiogroup"
+                aria-labelledby="wave-label"
+                data-testid="control-wave"
+              >
+                <label class="segment" data-value="sine">
+                  <input type="radio" name="wave" value="sine" />
+                  <span>Sine</span>
+                </label>
+                <label class="segment" data-value="triangle">
+                  <input type="radio" name="wave" value="triangle" checked />
+                  <span>Triangle</span>
+                </label>
+                <label class="segment" data-value="square">
+                  <input type="radio" name="wave" value="square" />
+                  <span>Square</span>
+                </label>
+                <label class="segment" data-value="sawtooth">
+                  <input type="radio" name="wave" value="sawtooth" />
+                  <span>Sawtooth</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-osc-level">Oscillator level</label>
+                <output class="control__value mono" id="osc-level-value" for="control-osc-level">0.95</output>
+              </div>
+              <input
+                type="range"
+                id="control-osc-level"
+                data-testid="control-osc-level"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.95"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-noise-level">Noise level</label>
+                <output class="control__value mono" id="noise-level-value" for="control-noise-level">0.55</output>
+              </div>
+              <input
+                type="range"
+                id="control-noise-level"
+                data-testid="control-noise-level"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.55"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="synth-section synth-section--pitch">
+            <legend class="mono label">Pitch</legend>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-freq">Frequency</label>
+                <output class="control__value mono" id="freq-value" for="control-freq">420 Hz</output>
+              </div>
+              <input
+                type="range"
+                id="control-freq"
+                data-testid="control-freq"
+                min="80"
+                max="2800"
+                step="1"
+                value="420"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-drop">Pitch drop</label>
+                <output class="control__value mono" id="drop-value" for="control-drop">-7 semitones</output>
+              </div>
+              <input
+                type="range"
+                id="control-drop"
+                data-testid="control-drop"
+                min="-24"
+                max="12"
+                step="1"
+                value="-7"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-drop-time">Drop time</label>
+                <output class="control__value mono" id="drop-time-value" for="control-drop-time">18 ms</output>
+              </div>
+              <input
+                type="range"
+                id="control-drop-time"
+                data-testid="control-drop-time"
+                min="1"
+                max="80"
+                step="1"
+                value="18"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="synth-section synth-section--amplitude">
+            <legend class="mono label">Amplitude</legend>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-attack">Attack</label>
+                <output class="control__value mono" id="attack-value" for="control-attack">2 ms</output>
+              </div>
+              <input
+                type="range"
+                id="control-attack"
+                data-testid="control-attack"
+                min="1"
+                max="20"
+                step="1"
+                value="2"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-decay">Decay</label>
+                <output class="control__value mono" id="decay-value" for="control-decay">70 ms</output>
+              </div>
+              <input
+                type="range"
+                id="control-decay"
+                data-testid="control-decay"
+                min="20"
+                max="400"
+                step="1"
+                value="70"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-release">Release</label>
+                <output class="control__value mono" id="release-value" for="control-release">30 ms</output>
+              </div>
+              <input
+                type="range"
+                id="control-release"
+                data-testid="control-release"
+                min="10"
+                max="180"
+                step="1"
+                value="30"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-gain">Master gain</label>
+                <output class="control__value mono" id="gain-value" for="control-gain">0.5 (-6.0 dB)</output>
+              </div>
+              <input
+                type="range"
+                id="control-gain"
+                data-testid="control-gain"
+                min="0.1"
+                max="0.5"
+                step="0.01"
+                value="0.5"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="synth-section synth-section--noise">
+            <legend class="mono label">Noise</legend>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-noise-decay">Noise decay</label>
+                <output class="control__value mono" id="noise-decay-value" for="control-noise-decay">40 ms</output>
+              </div>
+              <input
+                type="range"
+                id="control-noise-decay"
+                data-testid="control-noise-decay"
+                min="5"
+                max="180"
+                step="1"
+                value="40"
+              />
+            </div>
+
+            <div class="control control--readout">
+              <span class="mono label">Deterministic seed</span>
+              <output class="control__value mono" id="seed-value">1201</output>
+              <p class="helper">Seed is fixed for repeatable noise. Edit the patch or mutate to change it.</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="synth-section synth-section--filter">
+            <legend class="mono label">Filter</legend>
+
+            <div class="control control--segmented">
+              <span class="mono label" id="filter-label">Filter type</span>
+              <div
+                class="segmented"
+                role="radiogroup"
+                aria-labelledby="filter-label"
+                data-testid="control-filter-type"
+              >
+                <label class="segment" data-value="lowpass">
+                  <input type="radio" name="filterType" value="lowpass" checked />
+                  <span>Low-pass</span>
+                </label>
+                <label class="segment" data-value="highpass">
+                  <input type="radio" name="filterType" value="highpass" />
+                  <span>High-pass</span>
+                </label>
+                <label class="segment" data-value="bandpass">
+                  <input type="radio" name="filterType" value="bandpass" />
+                  <span>Band-pass</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-cutoff">Cutoff</label>
+                <output class="control__value mono" id="cutoff-value" for="control-cutoff">4200 Hz</output>
+              </div>
+              <input
+                type="range"
+                id="control-cutoff"
+                data-testid="control-cutoff"
+                min="120"
+                max="12000"
+                step="1"
+                value="4200"
+                data-scale="log"
+              />
+            </div>
+
+            <div class="control">
+              <div class="control__head">
+                <label class="mono label" for="control-q">Resonance Q</label>
+                <output class="control__value mono" id="q-value" for="control-q">1.0 Q</output>
+              </div>
+              <input
+                type="range"
+                id="control-q"
+                data-testid="control-q"
+                min="0.1"
+                max="10"
+                step="0.1"
+                value="1"
+              />
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="bench__tester panel panel--matte" aria-labelledby="tester-heading">
+        <div class="panel__head">
+          <div>
+            <p class="mono label">In context</p>
+            <h2 id="tester-heading">Test in context</h2>
+          </div>
+        </div>
+        <p class="helper">
+          A small real interface. Every action below plays the current patch on purpose.
+        </p>
+
+        <div class="tester" data-testid="context-tester">
+          <div class="tester__row">
+            <span class="tester__label" id="quiet-label">Quiet mode</span>
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              aria-checked="false"
+              aria-labelledby="quiet-label"
+              data-testid="test-toggle"
+            >
+              <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+              <span class="switch__state mono">Off</span>
+            </button>
+          </div>
+
+          <div class="tester__row tester__row--check">
+            <input type="checkbox" id="test-checkbox" data-testid="test-checkbox" />
+            <label for="test-checkbox">Show saved note</label>
+          </div>
+          <p class="helper tester__note" id="test-note" hidden>Changes stay on this device.</p>
+
+          <div class="tester__actions">
+            <button type="button" class="btn btn--primary" data-testid="test-button">Save changes</button>
+          </div>
+
+          <div class="tabs" data-testid="test-tabs" role="tablist" aria-label="Test panel sections">
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              id="test-tab-0"
+              data-testid="test-tab-0"
+              aria-selected="true"
+              aria-controls="test-panel-0"
+              tabindex="0"
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              id="test-tab-1"
+              data-testid="test-tab-1"
+              aria-selected="false"
+              aria-controls="test-panel-1"
+              tabindex="-1"
+            >
+              Activity
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              id="test-tab-2"
+              data-testid="test-tab-2"
+              aria-selected="false"
+              aria-controls="test-panel-2"
+              tabindex="-1"
+            >
+              Access
+            </button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="test-panel-0" aria-labelledby="test-tab-0">
+            <p>Overview shows the saved state and the last action you took in this tester.</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="test-panel-1" aria-labelledby="test-tab-1" hidden>
+            <p>Activity lists the three most recent tester actions in plain language.</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="test-panel-2" aria-labelledby="test-tab-2" hidden>
+            <p>Access notes describe keyboard focus, labels, and reduced motion behavior.</p>
+          </div>
+
+          <div class="tester__actions">
+            <button type="button" class="btn btn--quiet" data-testid="test-toast-trigger">
+              Trigger toast
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bench__export panel" aria-labelledby="export-heading">
+        <div class="panel__head">
+          <div>
+            <p class="mono label">Output deck</p>
+            <h2 id="export-heading">Export</h2>
+          </div>
+        </div>
+
+        <div
+          class="export-tabs"
+          role="tablist"
+          aria-label="Export format"
+          data-testid="export-format-tabs"
+        >
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="function"
+            data-testid="export-format-function"
+            id="export-tab-function"
+            aria-selected="true"
+            aria-controls="snippet-preview"
+            tabindex="0"
+          >
+            Function
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="vanilla"
+            data-testid="export-format-vanilla"
+            id="export-tab-vanilla"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Vanilla helper
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="autowire"
+            data-testid="export-format-autowire"
+            id="export-tab-autowire"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Auto-wire
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="agent"
+            data-testid="export-format-agent"
+            id="export-tab-agent"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            Agent prompt
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="export-tab"
+            data-export-format="json"
+            data-testid="export-format-json"
+            id="export-tab-json"
+            aria-selected="false"
+            aria-controls="snippet-preview"
+            tabindex="-1"
+          >
+            JSON
+          </button>
+        </div>
+        <p class="helper export-hint" data-testid="export-format-hint" id="export-format-hint">
+          A compact playTock(ctx, when) function.
+        </p>
+
+        <div class="export-actions">
+          <button type="button" class="btn btn--primary" data-testid="download-wav">
+            Download .wav
+          </button>
+          <button type="button" class="btn btn--quiet" data-testid="copy-snippet">
+            Copy code
+          </button>
+        </div>
+        <p class="export-status" id="export-status" data-testid="export-status">
+          44.1 kHz mono WAV, trimmed to the audible tail.
+        </p>
+
+        <div class="snippet">
+          <div class="snippet__head">
+            <span class="mono label" id="snippet-label">TypeScript preview</span>
+            <span class="helper" id="snippet-help" data-testid="snippet-help">Read-only. Copy for a dependency-free playback function.</span>
+          </div>
+          <pre
+            class="snippet__preview"
+            id="snippet-preview"
+            data-testid="snippet-preview"
+            tabindex="0"
+            aria-labelledby="snippet-label"
+          ></pre>
+        </div>
+      </section>
+    </main>
+
+    <dialog
+      id="shortcuts-dialog"
+      data-testid="shortcuts-dialog"
+      class="shortcuts-dialog"
+      aria-labelledby="shortcuts-title"
+    >
+      <div class="shortcuts-dialog__head">
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <button
+          type="button"
+          class="btn btn--quiet"
+          data-testid="shortcuts-close"
+        >
+          Close
+        </button>
+      </div>
+      <table class="shortcuts-table">
+        <tbody>
+          <tr>
+            <th scope="row"><kbd>Space</kbd> <span class="helper">(when enabled)</span></th>
+            <td>Play the active patch</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>1</kbd>-<kbd>8</kbd></th>
+            <td>Load Bench presets 1 to 8</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>M</kbd></th>
+            <td>Mutate</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>R</kbd></th>
+            <td>Revert to baseline</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd></th>
+            <td>Undo</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Shift</kbd>+<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd></th>
+            <td>Redo</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>?</kbd></th>
+            <td>Open or close this sheet</td>
+          </tr>
+          <tr>
+            <th scope="row"><kbd>Esc</kbd></th>
+            <td>Close this sheet</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="helper shortcuts-dialog__note">
+        Shortcuts pause while you type in a field.
+      </p>
+    </dialog>
+
+    <div
+      class="toast"
+      data-testid="toast"
+      id="toast"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      hidden
+    >
+      <span class="toast__text" id="toast-text"></span>
+      <button type="button" class="toast__dismiss" data-testid="toast-dismiss" aria-label="Dismiss notification">
+        Dismiss
+      </button>
+    </div>
+
+    <noscript>
+      <p class="noscript">Tock studio needs JavaScript for sound, saving, and export. The controls stay readable, but they cannot play or save without it.</p>
+    </noscript>
+
+    <script type="module" src="../src/studio/main.ts"></script>
+  </body>
+</html>
